@@ -9,8 +9,46 @@
 
 # Copy this file to the ~ directory and set its permissions for 700.
 # Edit the file to adjust the VARIABLES definitions below.
-# To start the Execute this file with this command:
-#    cd ; sudo ./setup
+# Code to do this:
+#    cat > ./setup; sudo chmod 700 ./setup; sudo ./setup
+
+
+#############################################
+# NOTES
+#############################################
+
+# To Do
+#   Adjust owners in /var
+#   Use roles for mysql
+#   Restore mysql by run the sql file (set up user admin first!)
+#   List manual processes
+#
+# Manual processes
+#   User admin for mysql
+#   OpenVPN on dsm1 only
+#   Ubuntu Pro (https://ubuntu.com/pro)
+#   crontab
+#   Change passwords on OpenVPN, mySQL
+#   Restore
+#     /etc/aliases and /etc/aliases.db
+#     mysql
+#     crontab
+#     /var/www
+#     plex
+# 
+# Passwords in config files: BAD BAD BAD!
+#   ddclient
+#   phpmyadmin blowfish secret 
+#   review ALL of them
+# 
+# rm /home/lhensley/lifeboat
+# reboot
+# 
+#
+#
+# Dynamic DNS service provider: other
+# 
+#
 
 #####################################################################################################
 # VARIABLES
@@ -31,9 +69,8 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
 # Do NOT define the Security Variables on the version in repository! MAJOR security problem
 # Instead, copy this to the server, define 
 
-# Security Variables
-MYSQL_ADMIN_PWD="-fVji8AV2NP_wYsED4-HWUwYbb7Ls-" # Found in 1Password
-MYSQL_LHENSLEY_PWD="Hi3B9bbazZrF2aBD8WshWbf*9GYf*2" # Found in 1Password
+# Security Variables (See also "Installation Password" in 1Password)
+INSTALLATION_PWD="eaMu2TUiDyizc*b3vbUozb@w"
 
 # true causes script pathname, line number, and date
 # false causes markers to be silenced
@@ -48,6 +85,12 @@ SBIN_DIR="/usr/local/sbin"
 SBIN_PARENT="$(dirname $SBIN_DIR)"
 REPO_DIR="/var/local/ubuntu-tools"
 REPO_PARENT="$(dirname $REPO_DIR)"
+
+INSTALL_APACHE2=true
+INSTALL_CERTBOT=true
+INSTALL_DDCLIENT=true
+INSTALL_PHPMYADMIN=true
+INSTALL_PLEX=true
 
 COPY_LIFEBOAT=true
 LIFEBOAT_MOUNT_POINT=/mnt/4TBA
@@ -154,13 +197,14 @@ f_record_to_installation_log "Time zone set to $TIMEZONE"
 
 
 #####################################################################################################
-# SAVE THE ORIGINAL / AND /boot FILE SYSTEMS. 2024-07-07
+# SAVE THE ORIGINAL / AND /boot FILE SYSTEMS.
 #####################################################################################################
 
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Saving the original /etc/fstab." 2>&1 | tee -a "$DETAIL_LOG"
 
-cp --update /etc/fstab /etc/fstab.original.install
+# "-n" prevents overwriting an existing /etc/fstab.original.install
+cp -n --update /etc/fstab /etc/fstab.original.install
 
 
 #####################################################################################################
@@ -196,37 +240,12 @@ f_record_to_installation_log "universe repository installed and apt packages upd
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Installing basic utilities." 2>&1 | tee -a "$DETAIL_LOG"
 
-# Not used currently: git git-doc
-# apt --yes purge apg at curl ddclient debconf-utils fail2ban \
-#    fwupd gpg gzip libssl-dev moreutils openssl tzdata ubuntu-pro-client ufw unzip uuid-runtime
-apt-get --yes install apg at curl ddclient debconf-utils fail2ban \
-    fwupd gpg gzip libssl-dev moreutils openssl tzdata \
+apt-get --yes install apg at curl debconf-utils fail2ban \
+    fwupd gpg gzip libssl-dev mailutils moreutils openssl tzdata \
     ubuntu-pro-client ufw unzip uuid-runtime &>> "$DETAIL_LOG"
 apt-get --yes install --only-upgrade ubuntu-pro-client &>> "$DETAIL_LOG"
 
-
-
-
-# NOTES:
-# As of 11/14/2026 (and earlier), the ddns service is at namecheap
-# To force an update and give you diagnostic data: 
-#   ddclient -daemon=0 -debug -verbose -noquiet -force
-
 f_record_to_installation_log "installed basic utilities"
-
-
-#####################################################################################################
-# INSTALL MAILUTILS (INCLUDING POSTFIX)
-#####################################################################################################
-
-echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-    "Installing mailutils (including postfix)." 2>&1 | tee -a "$DETAIL_LOG"
-
-# apt purge --yes mailutils
-# yes | apt install --yes mailutils
-apt-get install --yes mailutils &>> "$DETAIL_LOG"
-
-f_record_to_installation_log "installed mailutils (including postfix)"
 
 
 #####################################################################################################
@@ -291,7 +310,7 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
 # WARNING: I THINK THIS CODE DOESN'T WORK. NEED TO VERIFY. 23 Nov 2026
 #====================================================================================================
 
-if [ $HOSTNAME == "dsm1" ]; then
+if [ "$HOSTNAME" == "dsm1" ]; then
     INSTALL_DIR="/tmp/.openvpn" &>> "$DETAIL_LOG"
     rm -rf "$INSTALL_DIR" &>> "$DETAIL_LOG"
     mkdir -p "$INSTALL_DIR" &>> "$DETAIL_LOG"
@@ -353,24 +372,26 @@ f_record_to_installation_log "mount points created for external storage"
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Copying the lifeboat to home directory for dsm1 only." 2>&1 | tee -a "$DETAIL_LOG"
 
-if $COPY_LIFEBOAT ; then
+if [ $COPY_LIFEBOAT == "true" ]; then
   if [ $HOSTNAME == "dsm1" ]; then
-    mkdir -p $LIFEBOAT_MOUNT_POINT &>> "$DETAIL_LOG"
-    mount -a -U $LIFEBOAT_DRIVE_UUID -t ext4 $LIFEBOAT_MOUNT_POINT &>> "$DETAIL_LOG"
-    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-        "Copying content into ~/lifeboat." 2>&1 | tee -a "$DETAIL_LOG"
-      # rsync
-      # -a = archive mode is -rlptgoD (no -A,-X,-U,-N,-H)
-      # -E = preserve executability
-      # --info-progress2 = outputs overall transfer statistics for the entire job
-      # -v = verbose, which we've not used
-      rsync -aE --delete $LIFEBOAT_MOUNT_POINT/lifeboat $ADMIN_DIR/
+    if [ -d ~/lifeboat ]; then # If it's already there
+      # mkdir shouldn't matter because it should have been done above
+      # mkdir -p $LIFEBOAT_MOUNT_POINT &>> "$DETAIL_LOG"
+      mount -a -U "$LIFEBOAT_DRIVE_UUID" -t ext4 $LIFEBOAT_MOUNT_POINT &>> "$DETAIL_LOG"
+      echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+          "Copying content into ~/lifeboat." 2>&1 | tee -a "$DETAIL_LOG"
+      LOCAL_LIFEBOAT="/var/restores/$(date +'%Y-%m-%d')"
+      mkdir -p "$LOCAL_LIFEBOAT"
+      rsync -aE --delete "$LIFEBOAT_MOUNT_POINT/lifeboat"/* "$LOCAL_LIFEBOAT"/
       chmod 700 $ADMIN_DIR/lifeboat   # Owned by root, permissions only to root
+      ln "$LOCAL_LIFEBOAT"/var/spool/cron/crontabs/* "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG"
+      ln "$LOCAL_LIFEBOAT"/etc/aliases* "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG"
+      chown -R root:root "$LOCAL_LIFEBOAT"/*
+      chmod -R 600 "$LOCAL_LIFEBOAT"/*
+      ln -s "$LOCAL_LIFEBOAT" "$ADMIN_DIR"/lifeboat &>> "$DETAIL_LOG"
       fi
-    ln /home/lhensley/lifeboat/var/spool/cron/crontabs/* /home/lhensley/lifeboat/backups/ \
-        &>> "$DETAIL_LOG"
-    ln /home/lhensley/lifeboat/etc/aliases* /home/lhensley/lifeboat/backups/ &>> "$DETAIL_LOG"
     fi
+  fi
 
 f_record_to_installation_log "queued copying lifeboat to ~/lifeboat"
 
@@ -446,16 +467,18 @@ if [ ! $VARIABLES_ARE_DEFINED ]; then echo -e $0: "\e[1;31mVariables not defined
 # INSTALL APACHE2
 #####################################################################################################
 
-echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-    "Installing apache2." 2>&1 | tee -a "$DETAIL_LOG"
+if [ "$INSTALL_APACHE2" = "true" ]; then
 
-# apt --yes purge apache2-doc apache2-suexec-pristine
-apt-get --yes install apache2-doc apache2-suexec-pristine &>> "$DETAIL_LOG"
-a2enmod ssl rewrite &>> "$DETAIL_LOG"
-systemctl restart apache2 &>> "$DETAIL_LOG"
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "Installing apache2." 2>&1 | tee -a "$DETAIL_LOG"
 
-f_record_to_installation_log "installed apache2"
+    apt-get --yes install apache2-doc apache2-suexec-pristine &>> "$DETAIL_LOG"
+    a2enmod ssl rewrite &>> "$DETAIL_LOG"
+    systemctl restart apache2 &>> "$DETAIL_LOG"
 
+    f_record_to_installation_log "installed apache2"
+
+    fi
 
 #####################################################################################################
 # INSTALL PHP
@@ -481,33 +504,35 @@ f_record_to_installation_log "installed php"
 # INSTALL CERTBOT AND LETSENCRYPT
 #####################################################################################################
 
-# ALL CLEAR!
+if [ "$INSTALL_CERTBOT" = "true" ]; then
 
-echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-    "Installing certbot and LetsEncrypt." 2>&1 | tee -a "$DETAIL_LOG"
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "Installing certbot and LetsEncrypt." 2>&1 | tee -a "$DETAIL_LOG"
 
-# Purge any existing installations of certbot
-command -v apt &>> "$DETAIL_LOG" && dpkg -s certbot &>> "$DETAIL_LOG" && \
-    apt-get --yes remove certbot &>> "$DETAIL_LOG"
-command -v dnf &>> "$DETAIL_LOG" && dnf --yes remove certbot
-command -v yum &>> "$DETAIL_LOG" && yum --yes remove certbot
+    # Purge any existing installations of certbot
+    command -v apt &>> "$DETAIL_LOG" && dpkg -s certbot &>> "$DETAIL_LOG" && \
+        apt-get --yes remove certbot &>> "$DETAIL_LOG"
+    command -v dnf &>> "$DETAIL_LOG" && dnf --yes remove certbot
+    command -v yum &>> "$DETAIL_LOG" && yum --yes remove certbot
 
-# Install certbot
-#if ! snap info certbot &>> "$DETAIL_LOG" ; then 
-  snap install --classic certbot &>> "$DETAIL_LOG"
-  ln -s /snap/bin/certbot /usr/bin/certbot &>> "$DETAIL_LOG"
-#  fi
-# Create the certificates
-certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
-    -d lanehensley.org &>> "$DETAIL_LOG"
-certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
-    -d files.lanehensley.org &>> "$DETAIL_LOG"
-certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
-    -d dsm1.lanehensley.org &>> "$DETAIL_LOG"
-certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
-    -d pd1.lanehensley.org &>> "$DETAIL_LOG"
+    # Install certbot
+    #if ! snap info certbot &>> "$DETAIL_LOG" ; then 
+    snap install --classic certbot &>> "$DETAIL_LOG"
+    ln -s /snap/bin/certbot /usr/bin/certbot &>> "$DETAIL_LOG"
+    #  fi
+    # Create the certificates
+    certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
+        -d lanehensley.org &>> "$DETAIL_LOG"
+    certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
+        -d files.lanehensley.org &>> "$DETAIL_LOG"
+    certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
+        -d dsm1.lanehensley.org &>> "$DETAIL_LOG"
+    certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
+        -d pd1.lanehensley.org &>> "$DETAIL_LOG"
 
-f_record_to_installation_log "installed certbot and LetsEncrypt"
+    f_record_to_installation_log "installed certbot and LetsEncrypt"
+
+    fi
 
 
 #####################################################################################################
@@ -531,12 +556,12 @@ mysql -e "FLUSH PRIVILEGES;"  &>> "$DETAIL_LOG" # Flush the privileges tables
 # Open the eligible client addresses
 sed -i 's/127.0.0.1/0.0.0.0/g' /etc/mysql/mysql.conf.d/mysqld.cnf &>> "$DETAIL_LOG"
 # Set security
-mysql -e "CREATE USER 'admin'@'localhost' IDENTIFIED BY \"$MYSQL_ADMIN_PWD\";" \
+mysql -e "CREATE USER 'admin'@'localhost' IDENTIFIED BY \"$INSTALLATION_PWD\";" \
     &>> "$DETAIL_LOG"
-mysql -e "CREATE USER 'admin'@'192.168.168.0/24' IDENTIFIED BY \"$MYSQL_ADMIN_PWD\";" \
+mysql -e "CREATE USER 'admin'@'192.168.168.0/24' IDENTIFIED BY \"$INSTALLATION_PWD\";" \
     &>> "$DETAIL_LOG"
-mysql -e "CREATE USER 'admin'@'10.0.0.0/8' IDENTIFIED BY \"$MYSQL_ADMIN_PWD\';" &>> "$DETAIL_LOG"
-mysql -e "CREATE USER 'lhensley'@'%' IDENTIFIED BY \"$MYSQL_LHENSLEY_PWD\';" &>> "$DETAIL_LOG"
+mysql -e "CREATE USER 'admin'@'10.0.0.0/8' IDENTIFIED BY \"$INSTALLATION_PWD\';" &>> "$DETAIL_LOG"
+mysql -e "CREATE USER 'lhensley'@'%' IDENTIFIED BY \"$INSTALLATION_PWD\';" &>> "$DETAIL_LOG"
 mysql -e "GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, \
     RELOAD, SHUTDOWN, PROCESS, FILE, REFERENCES, INDEX, \
     ALTER, SHOW DATABASES, SUPER, CREATE TEMPORARY TABLES, \
@@ -705,41 +730,119 @@ f_record_to_installation_log "installed mysql"
 
 
 #####################################################################################################
+# INSTALL ddclient
+#####################################################################################################
+
+if [ "$INSTALL_DDCLIENT" = "true" ]; then
+
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "Installing ddclient." 2>&1 | tee -a "$DETAIL_LOG"
+
+    apt-get --yes install ddclient &>> "$DETAIL_LOG"
+
+    # NOTES:
+    # As of 11/14/2026 (and earlier), the ddns service is at namecheap
+    # To force an update and give you diagnostic data: 
+    #   ddclient -daemon=0 -debug -verbose -noquiet -force
+
+    f_record_to_installation_log "installed ddclient"
+
+    fi
+
+# NOTES:
+# As of 11/14/2026 (and earlier), the ddns service is at namecheap
+# To force an update and give you diagnostic data: 
+#   ddclient -daemon=0 -debug -verbose -noquiet -force
+
+
+#####################################################################################################
 # INSTALL phpMyAdmin
 #####################################################################################################
 
+if [ "$INSTALL_PHPMYADMIN" = "true" ]; then
+
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "Installing phpMyAdmin." 2>&1 | tee -a "$DETAIL_LOG"
+
+    # Based on https://www.digitalocean.com/community/tutorials/how-to-install-and-secure-phpmyadmin-on-ubuntu-20-04
+    # UPDATED TO: https://www.digitalocean.com/community/tutorials/how-to-install-and-secure-phpmyadmin-on-ubuntu-22-04
+    export DEBIAN_FRONTEND=noninteractive
+    # apt purge --yes phpmyadmin php-mbstring php-zip php-gd php-json php-curl
+    apt-get install --yes phpmyadmin php-mbstring php-zip php-gd php-json php-curl &>> "$DETAIL_LOG"
+    phpenmod mbstring &>> "$DETAIL_LOG"
+    cp $GIT_UBUNTU_TOOLS_CONFIGS/etc/phpmyadmin/config.inc.php $PHPMYADMIN_DIR/config.inc.php &>> "$DETAIL_LOG"
+    chown -R www-data:www-data $PHPMYADMIN_DIR &>> "$DETAIL_LOG"
+    chmod 600 $PHPMYADMIN_DIR/config.inc.php &>> "$DETAIL_LOG"
+    mkdir -p /etc/phpmyadmin/MySQL-Certs &>> "$DETAIL_LOG"
+    cp "$MYSQL_CLIENT_CERTS_DIR"/* /etc/phpmyadmin/MySQL-Certs/ &>> "$DETAIL_LOG"
+    chown -R root:root /etc/phpmyadmin/MySQL-Certs &>> "$DETAIL_LOG"
+    systemctl restart apache2 &>> "$DETAIL_LOG" 
+
+    f_record_to_installation_log "installed phpMyAdmin"
+
+    fi
+
+
+#####################################################################################################
+# INSTALL PLEX MEDIA SERVER
+#####################################################################################################
+
+if [ "$INSTALL_PLEX" = "true" ]; then
+
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "Installing Plex Media Server." 2>&1 | tee -a "$DETAIL_LOG"
+
+    snap install plexmediaserver &>> "$DETAIL_LOG"
+
+    f_record_to_installation_log "installed Plex Media Server"
+
+    fi
+
+
+#####################################################################################################
+# CLEANUP
+#####################################################################################################
+
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-    "Installing phpMyAdmin." 2>&1 | tee -a "$DETAIL_LOG"
+    "Cleaning up." 2>&1 | tee -a "$DETAIL_LOG"
 
-# Based on https://www.digitalocean.com/community/tutorials/how-to-install-and-secure-phpmyadmin-on-ubuntu-20-04
-# UPDATED TO: https://www.digitalocean.com/community/tutorials/how-to-install-and-secure-phpmyadmin-on-ubuntu-22-04
-export DEBIAN_FRONTEND=noninteractive
-# apt purge --yes phpmyadmin php-mbstring php-zip php-gd php-json php-curl
-apt-get install --yes phpmyadmin php-mbstring php-zip php-gd php-json php-curl &>> "$DETAIL_LOG"
-phpenmod mbstring &>> "$DETAIL_LOG"
-cp $GIT_UBUNTU_TOOLS_CONFIGS/etc/phpmyadmin/config.inc.php $PHPMYADMIN_DIR/config.inc.php &>> "$DETAIL_LOG"
-chown -R www-data:www-data $PHPMYADMIN_DIR &>> "$DETAIL_LOG"
-chmod 600 $PHPMYADMIN_DIR/config.inc.php &>> "$DETAIL_LOG"
-mkdir -p /etc/phpmyadmin/MySQL-Certs &>> "$DETAIL_LOG"
-cp "$MYSQL_CLIENT_CERTS_DIR"/* /etc/phpmyadmin/MySQL-Certs/ &>> "$DETAIL_LOG"
-chown -R root:root /etc/phpmyadmin/MySQL-Certs &>> "$DETAIL_LOG"
-systemctl restart apache2 &>> "$DETAIL_LOG"
+unlink "$ADMIN_DIR/lifeboat" &>> "$DETAIL_LOG"
+upd &>> "$DETAIL_LOG"
 
-# Web Server: apache2
-# Configure database for phpmyadmin with dbconfig-common?: YES
-# MySQL application password for phpmyadmin: [Leave it blank]
-# 
+f_record_to_installation_log "cleaned up"
 
-f_record_to_installation_log "installed phpMyAdmin"
+
+#####################################################################################################
+# CHECK SERVICES
+#####################################################################################################
+
+echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+    "Checking services." 2>&1 | tee -a "$DETAIL_LOG"
+
+if [ "$INSTALL_APACHE2" == "true" ]; then echo "        apache2:" $(systemctl is-active apache2) \
+    2>&1 | tee -a "$DETAIL_LOG" ; fi
+echo "           cron:" $(systemctl is-active cron) 2>&1 | tee -a "$DETAIL_LOG"
+if [ "$INSTALL_DDCLIENT == "true" ]; then echo "       ddclient:" $(systemctl is-active ddclient) \
+    2>&1 | tee -a "$DETAIL_LOG" ; fi
+echo "       fail2ban:" $(systemctl is-active fail2ban) 2>&1 | tee -a "$DETAIL_LOG"
+echo "          mysql:" $(systemctl is-active mysql) 2>&1 | tee -a "$DETAIL_LOG"
+if [ "$INSTALL_PHPMYADMIN" == "true" ]; then echo "plexmediaserver:" $(snap services plexmediaserver) \
+    2>&1 | tee -a "$DETAIL_LOG" ; fi
+echo "        postfix:" $(systemctl is-active postfix) 2>&1 | tee -a "$DETAIL_LOG"
+echo "            ssh:" $(systemctl is-active ssh) 2>&1 | tee -a "$DETAIL_LOG"
+echo "            ufw:" $(systemctl is-active ufw) 2>&1 | tee -a "$DETAIL_LOG"
+echo "         webmin:" $(systemctl is-active webmin) 2>&1 | tee -a "$DETAIL_LOG"
+
+f_record_to_installation_log "checked services"
 
 
 #####################################################################################################
 # END
 #####################################################################################################
 
-# echo "Done." 1>&2
-echo "" 2>&1 | tee -a "$DETAIL_LOG"
-echo "You may want to delete file $0" 2>&1 | tee -a "$DETAIL_LOG"
+echo "Check script notes for important manual configuration." 2>&1 | tee -a "$DETAIL_LOG"
+# echo "You may want to delete file $0." 2>&1 | tee -a "$DETAIL_LOG"
+echo "Rebooting is strongly recommended." 2>&1 | tee -a "$DETAIL_LOG"
 
 f_record_to_installation_log "$0 done"
 
@@ -761,46 +864,4 @@ exit 0
 
 # Last Jersey Wall ...
 exit 1
-
-
-#############################################
-# NOTES
-#############################################
-
-# Alert to reboot
-# 
-# Other from setup-pre-2026
-# 
-# mysql configs
-# phpmyadmin
-# plexmediaserver
-# restoring crontab
-# Restore /var/www
-# Move 'home/lhensley/lifeboat/*' into /var/restores/{date}/ (all owned by root:root)
-# Adjust owners in /var
-# Restore plexmediaserver '/home/lhensley/lifeboat/backups/Plex Media Server'
-# Restore mysql by run the sql file (set up user admin first!)
-# rm /home/lhensley/lifeboat
-# reboot
-#
-#
-# Passwords in config files: BAD BAD BAD!
-#   ddclient
-#   phpmyadmin blowfish secret 
-#   review ALL of them
-#
-# Manual processes
-#   User admin for mysql
-#   OpenVPN on dsm1 only
-#   Ubuntu Pro (https://ubuntu.com/pro)
-#   crontab
-#   /etc/aliases and /etc/aliases.db
-#
-# Restores
-#
-#
-# Dynamic DNS service provider: other
-# 
-#
-
 
