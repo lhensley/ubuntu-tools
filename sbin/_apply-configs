@@ -335,7 +335,7 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 		cp "$REPO_DIR/configs/etc/openvpn/myserver.conf.$HOSTNAME" "/etc/openvpn/myserver.conf"
 		fi
 
-# Update /etc/openvpn/easy-rsa
+# Update /etc/openvpn/easy-rsa      IS THIS STILL RELEVANT?
 	rm -f /etc/openvpn/easy-rsa/openssl-easyrsa.cnf
 	if $(f_is_installed "easy-rsa"); then
 		echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating /etc/openvpn/easy-rsa/openssl-easyrsa.cnf from $REPO_DIR/configs/etc/openvpn/easy-rsa/openssl-easyrsa.cnf.$HOSTNAME"
@@ -345,9 +345,11 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 		fi
 
 # Update /etc/phpmyadmin
-	if [[ $(f_is_installed "phpmyadmin") && f_is_file "$REPO_DIR/configs/etc/phpmyadmin/config.inc.php.$HOSTNAME" ]] ; then
-		echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating /etc/phpmyadmin/config.inc.php from $REPO_DIR/configs/etc/phpmyadmin/config.inc.php.$HOSTNAME"
-		cp "$REPO_DIR/configs/etc/phpmyadmin/config.inc.php.$HOSTNAME" "/etc/phpmyadmin/config.inc.php"
+	if $(f_is_installed "phpmyadmin"); then
+	  if $(f_is_file "$REPO_DIR/configs/etc/phpmyadmin/config.inc.php.$HOSTNAME"); then
+			echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating /etc/phpmyadmin/config.inc.php from $REPO_DIR/configs/etc/phpmyadmin/config.inc.php.$HOSTNAME"
+			cp "$REPO_DIR/configs/etc/phpmyadmin/config.inc.php.$HOSTNAME" "/etc/phpmyadmin/config.inc.php"
+			fi
 		fi
 
 # Update /etc/ssl/*.cnf
@@ -357,12 +359,12 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 			cp "$REPO_DIR/configs/etc/ssl/openssl.cnf.$HOSTNAME" "/etc/ssl/openssl.cnf"
 			fi
 
-# Update /etc/resolvconf/resolv.conf.d/head
-	if $(f_is_installed "resolvconf"); then
-		echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating /etc/resolvconf/resolv.conf.d/head from $REPO_DIR/configs/resolvconf/resolv.conf.d/head"
-		mkdir -p /etc/resolvconf/resolv.conf.d
-		cp $REPO_DIR/configs/resolvconf/resolv.conf.d/head /etc/resolvconf/resolv.conf.d/
-		fi
+# # Update /etc/resolvconf/resolv.conf.d/head
+#	if $(f_is_installed "resolvconf"); then
+#		echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating /etc/resolvconf/resolv.conf.d/head from $REPO_DIR/configs/resolvconf/resolv.conf.d/head"
+#		mkdir -p /etc/resolvconf/resolv.conf.d
+#		cp $REPO_DIR/configs/resolvconf/resolv.conf.d/head /etc/resolvconf/resolv.conf.d/
+#		fi
 
 # Update /etc/sshd_config
 #	if $(f_is_installed "ssh-server"); then
