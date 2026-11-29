@@ -261,13 +261,6 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 			find "/etc/phpmyadmin/MySQL-Certs" -name server-key.pem -type f -print -exec chmod 644 {} \; >> /dev/null 2>&1
 			fi
 
-#	# /etc/resolvconf
-#		if $(f_is_installed "resolvconf"); then
-#			echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating permissions for /etc/resolvconf/resolv.conf.d/head"
-#			chown -f $ROOT_USER:$ROOT_USER /etc/resolvconf/resolv.conf.d/head # NOT confirmed; relevant to system viability?
-#			chmod -f 644 /etc/resolvconf/resolv.conf.d/head # NOT confirmed; relevant to system viability?
-#			fi
-	
 	# /etc/ssl
 			echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating permissions for /etc/ssl/*.cnf"
 			chmod -f 644 /etc/ssl/*.cnf

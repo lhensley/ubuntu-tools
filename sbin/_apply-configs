@@ -359,13 +359,6 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 			cp "$REPO_DIR/configs/etc/ssl/openssl.cnf.$HOSTNAME" "/etc/ssl/openssl.cnf"
 			fi
 
-# # Update /etc/resolvconf/resolv.conf.d/head
-#	if $(f_is_installed "resolvconf"); then
-#		echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating /etc/resolvconf/resolv.conf.d/head from $REPO_DIR/configs/resolvconf/resolv.conf.d/head"
-#		mkdir -p /etc/resolvconf/resolv.conf.d
-#		cp $REPO_DIR/configs/resolvconf/resolv.conf.d/head /etc/resolvconf/resolv.conf.d/
-#		fi
-
 # Update /etc/sshd_config
 #	if $(f_is_installed "ssh-server"); then
 		echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating /etc/ssh/sshd_config from $REPO_DIR/configs/etc/ssh/sshd_config"
