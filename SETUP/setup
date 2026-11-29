@@ -18,7 +18,7 @@
 #####################################################################################################
 
 # Manual processes
-#   OpenVPN on dsm1 only
+#   OpenVPN on $PRIMARY_HOST only
 #   Ubuntu Pro (https://ubuntu.com/pro)
 #   crontab
 #   enter actual (new) passwords for admin & lhensley
@@ -33,11 +33,6 @@
 # 
 # To Do
 #   Adjust owners in /var
-#
-# Passwords in config files: BAD BAD BAD!
-#   ddclient (pwd just for updates? relevant? already in use?)
-# 
-# 
 #
 
 #####################################################################################################
@@ -75,11 +70,15 @@ SBIN_PARENT="$(dirname $SBIN_DIR)"
 REPO_DIR="/var/local/ubuntu-tools"
 REPO_PARENT="$(dirname $REPO_DIR)"
 
-INSTALL_APACHE2=true
-INSTALL_CERTBOT=true
-INSTALL_DDCLIENT=true
-INSTALL_PHPMYADMIN=true
-INSTALL_PLEX=true
+PRIMARY_HOST="dsm1"
+SECONDARY_HOST="pd1"
+APACHE2_HOST="$PRIMARY_HOST"
+CERTBOT_HOST="$PRIMARY_HOST"
+DDCLIENT_HOST="$PRIMARY_HOST"
+LIFEBOAT_HOST="$PRIMARY_HOST"
+OPENVPN_HOST="$PRIMARY_HOST"
+PHPMYADMIN_HOST="$PRIMARY_HOST"
+PLEX_HOST="$PRIMARY_HOST"
 
 COPY_LIFEBOAT=true
 LIFEBOAT_MOUNT_POINT=/mnt/4TBA
@@ -157,12 +156,6 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
 
 ABORT=false
 
-# EXAMPLE:
-# if ! $(f_is_file $ADMIN_DIR/'Contents of gitconfig.txt') ; then
-#     set ABORT=true
-#     echo $0: \'$ADMIN_DIR/Contents of gitconfig.txt\' is REQUIRED. 2>&1 | tee -a "$DETAIL_LOG"
-#     fi
-
 if $ABORT ; then
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "\e[1;31m  *** ABORTED. ***\n\033[0m:" 2>&1 | tee -a "$DETAIL_LOG"
@@ -218,6 +211,7 @@ add-apt-repository universe --yes &>> "$DETAIL_LOG"
 apt-get --yes clean
 apt-get update &>> "$DETAIL_LOG" && apt-get --yes dist-upgrade &>> "$DETAIL_LOG"
 apt-get --yes autoremove &>> "$DETAIL_LOG"
+
 f_record_to_installation_log "universe repository installed and apt packages updated"
 
 
@@ -286,19 +280,19 @@ f_record_to_installation_log "installed webmin"
 #			Choose "+ New Profile" for user lhensley. 
 #			In the pop-up window, select "Autologin" and "tls-crypt v2".
 #			Click "+ Create Profile". It will download a file to your computer.
-#		Use your existing activation key if possible. (Install on pd1 ONLY and not dsm1.) 
+#		Use your existing activation key if possible. (Install on pd1 ONLY and not $PRIMARY_HOST.) 
 #           Otherwise, follow the prompts to get and install a new activation key. 
 #       Logout
 #####################################################################################################
-
-echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-    "Installing OpenVPN Access Server." 2>&1 | tee -a "$DETAIL_LOG"
 
 #====================================================================================================
 # WARNING: I THINK THIS CODE DOESN'T WORK. NEED TO VERIFY. 23 Nov 2026
 #====================================================================================================
 
-if [ "$HOSTNAME" == "dsm1" ]; then
+if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "Installing OpenVPN Access Server." 2>&1 | tee -a "$DETAIL_LOG"
+
     INSTALL_DIR="/tmp/.openvpn" &>> "$DETAIL_LOG"
     rm -rf "$INSTALL_DIR" &>> "$DETAIL_LOG"
     mkdir -p "$INSTALL_DIR" &>> "$DETAIL_LOG"
@@ -326,9 +320,9 @@ if [ "$HOSTNAME" == "dsm1" ]; then
     rm ./password_temp &>> "$DETAIL_LOG"
     chmod 600 $ADMIN_DIR/.openvpn_as_password &>> "$DETAIL_LOG"
     chown $ADMIN_USER:$ADMIN_USER $ADMIN_DIR/.openvpn_as_password &>> "$DETAIL_LOG"
-    fi
 
-f_record_to_installation_log "installed OpenVPN Access Server"
+    f_record_to_installation_log "installed OpenVPN Access Server"
+    fi
 
 
 #####################################################################################################
@@ -338,14 +332,14 @@ f_record_to_installation_log "installed OpenVPN Access Server"
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Creating mount points for external storage." 2>&1 | tee -a "$DETAIL_LOG"
 
-if [ $HOSTNAME == "dsm1" ]; then
+if [ $HOSTNAME == "$PRIMARY_HOST" ]; then
     mkdir -p /mnt/2TBA /mnt/3TBB /mnt/4TBA /mnt/5TBC /mnt/5TBD /mnt/5TBE /mnt/12TBA /mnt/12TBB \
       /mnt/12TBC /mnt/20TBA /mnt/Black1TB /mnt/Silver1TB /mnt/Silver5TB-A /mnt/Silver5TB-B \
        &>> "$DETAIL_LOG"
     chmod 700 /mnt/* &>> "$DETAIL_LOG"
     fi
 
-if [ $HOSTNAME == "pd1" ]; then
+if [ $HOSTNAME == "$SECONDARY_HOST" ]; then
     mkdir -p /mnt/bob &>> "$DETAIL_LOG"
     chmod 700 /mnt/* &>> "$DETAIL_LOG"
     fi
@@ -354,34 +348,29 @@ f_record_to_installation_log "mount points created for external storage"
 
 
 #####################################################################################################
-# COPY THE LIFEBOAT TO HOME DIRECTORY FOR dsm1 ONLY
+# COPY THE LIFEBOAT TO HOME DIRECTORY FOR $PRIMARY_HOST ONLY
 #####################################################################################################
 
-echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-    "Copying the lifeboat to home directory for dsm1 only." 2>&1 | tee -a "$DETAIL_LOG"
+if [ $HOSTNAME == "$LIFEBOAT_HOST" ]; then
 
-if [ $COPY_LIFEBOAT == "true" ]; then
-  if [ $HOSTNAME == "dsm1" ]; then
-    if [ -d ~/lifeboat ]; then # If it's already there
-      # mkdir shouldn't matter because it should have been done above
-      # mkdir -p $LIFEBOAT_MOUNT_POINT &>> "$DETAIL_LOG"
-      mount -a -U "$LIFEBOAT_DRIVE_UUID" -t ext4 $LIFEBOAT_MOUNT_POINT &>> "$DETAIL_LOG"
-      echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-          "Copying content into ~/lifeboat." 2>&1 | tee -a "$DETAIL_LOG"
-      LOCAL_LIFEBOAT="/var/restores/$(date +'%Y-%m-%d')"
-      mkdir -p "$LOCAL_LIFEBOAT"
-      rsync -aE --delete "$LIFEBOAT_MOUNT_POINT/lifeboat"/* "$LOCAL_LIFEBOAT"/
-      chmod 700 $ADMIN_DIR/lifeboat   # Owned by root, permissions only to root
-      ln "$LOCAL_LIFEBOAT"/var/spool/cron/crontabs/* "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG"
-      ln "$LOCAL_LIFEBOAT"/etc/aliases* "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG"
-      chown -R root:root "$LOCAL_LIFEBOAT"/*
-      chmod -R 600 "$LOCAL_LIFEBOAT"/*
-      ln -s "$LOCAL_LIFEBOAT" "$ADMIN_DIR"/lifeboat &>> "$DETAIL_LOG"
-      fi
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "Copying the lifeboat to home directory for $PRIMARY_HOST only." 2>&1 | tee -a "$DETAIL_LOG"
+
+    mount -a -U "$LIFEBOAT_DRIVE_UUID" -t ext4 $LIFEBOAT_MOUNT_POINT &>> "$DETAIL_LOG"
+    LOCAL_LIFEBOAT="/var/restores/$(date +'%Y-%m-%d')"
+    mkdir -p "$LOCAL_LIFEBOAT"
+    rsync -aE --delete "$LIFEBOAT_MOUNT_POINT/lifeboat"/* "$LOCAL_LIFEBOAT"/
+    chmod 700 $ADMIN_DIR/lifeboat   # Owned by root, permissions only to root
+    ln "$LOCAL_LIFEBOAT"/var/spool/cron/crontabs/* "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG"
+    ln "$LOCAL_LIFEBOAT"/etc/aliases* "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG"
+    chown -R root:root "$LOCAL_LIFEBOAT"/*
+    chmod -R 600 "$LOCAL_LIFEBOAT"/*
+    ln -s "$LOCAL_LIFEBOAT" "$ADMIN_DIR"/lifeboat &>> "$DETAIL_LOG"
+
+    f_record_to_installation_log "copied lifeboat to ~/lifeboat"
+
     fi
-  fi
 
-f_record_to_installation_log "queued copying lifeboat to ~/lifeboat"
 
 
 #####################################################################################################
@@ -417,30 +406,6 @@ f_record_to_installation_log "initialized and populating $SBIN_DIR"
 
 
 #####################################################################################################
-# RELOADING DAEMONS
-# Unclear what purpose this serves. Disabled 10/07/2026 pending need for this.
-#####################################################################################################
-
-# echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"):  Reloading systemd manager configuration"
-
-# systemctl daemon-reload   # Line 69 in setup-pre-2026
-
-# f_record_to_installation_log "reloaded systemd manager configuration"
-
-
-#####################################################################################################
-# GET A $TIMESTAMP
-# Unclear what purpose this serves. Disabled 10/07/2026 pending need for this.
-#####################################################################################################
-
-# echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"):  Getting a timestamp"
-
-# TIMESTAMP=$(/bin/date '+%Y-%m-%d-%H-%M-%S-%Z')   # Line 77 in setup-pre-2026
-
-# f_record_to_installation_log "got a timestamp"
-
-
-#####################################################################################################
 # INCLUDE SCRIPT SETUP FILE
 #####################################################################################################
 
@@ -455,7 +420,7 @@ if [ ! $VARIABLES_ARE_DEFINED ]; then echo -e $0: "\e[1;31mVariables not defined
 # INSTALL APACHE2
 #####################################################################################################
 
-if [ "$INSTALL_APACHE2" = "true" ]; then
+if [ "$HOSTNAME" == "$APACHE2_HOST" ]; then
 
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Installing apache2." 2>&1 | tee -a "$DETAIL_LOG"
@@ -492,7 +457,7 @@ f_record_to_installation_log "installed php"
 # INSTALL CERTBOT AND LETSENCRYPT
 #####################################################################################################
 
-if [ "$INSTALL_CERTBOT" = "true" ]; then
+if [ "$HOSTNAME" == "$CERTBOT_HOST" ]; then
 
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Installing certbot and LetsEncrypt." 2>&1 | tee -a "$DETAIL_LOG"
@@ -514,9 +479,7 @@ if [ "$INSTALL_CERTBOT" = "true" ]; then
     certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
         -d files.lanehensley.org &>> "$DETAIL_LOG"
     certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
-        -d dsm1.lanehensley.org &>> "$DETAIL_LOG"
-    certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
-        -d pd1.lanehensley.org &>> "$DETAIL_LOG"
+        -d $PRIMARY_HOST.lanehensley.org &>> "$DETAIL_LOG"
 
     f_record_to_installation_log "installed certbot and LetsEncrypt"
 
@@ -562,7 +525,7 @@ f_record_to_installation_log "installed mysql"
 # INSTALL ddclient
 #####################################################################################################
 
-if [ "$INSTALL_DDCLIENT" = "true" ]; then
+if [ "$HOSTNAME" == "$DDCLIENT_HOST" ]; then
 
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Installing ddclient." 2>&1 | tee -a "$DETAIL_LOG"
@@ -588,7 +551,7 @@ if [ "$INSTALL_DDCLIENT" = "true" ]; then
 # INSTALL phpMyAdmin
 #####################################################################################################
 
-if [ "$INSTALL_PHPMYADMIN" = "true" ]; then
+if [ "$HOSTNAME" == "$PHPMYADMIN_HOST" ]; then
 
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Installing phpMyAdmin." 2>&1 | tee -a "$DETAIL_LOG"
@@ -616,7 +579,7 @@ if [ "$INSTALL_PHPMYADMIN" = "true" ]; then
 # INSTALL PLEX MEDIA SERVER
 #####################################################################################################
 
-if [ "$INSTALL_PLEX" = "true" ]; then
+if [ "$HOSTNAME" == "$PLEX_HOST" ]; then
 
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Installing Plex Media Server." 2>&1 | tee -a "$DETAIL_LOG"
@@ -648,16 +611,16 @@ f_record_to_installation_log "cleaned up"
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Checking services." 2>&1 | tee -a "$DETAIL_LOG"
 
-if [ "$INSTALL_APACHE2" == "true" ] ; then
+if [ "$HOSTNAME" == "$APACHE2_HOST" ] ; then
     echo "        apache2:" $(systemctl is-active apache2) 2>&1 | tee -a "$DETAIL_LOG" ; 
     fi
 echo "           cron:" $(systemctl is-active cron) 2>&1 | tee -a "$DETAIL_LOG"
-if [ "$INSTALL_DDCLIENT" == "true" ] ; then
+if [ "$HOSTNAME" == "$DDCLIENT_HOST" ] ; then
     echo "       ddclient:" $(systemctl is-active ddclient) 2>&1 | tee -a "$DETAIL_LOG" ; 
     fi
 echo "       fail2ban:" $(systemctl is-active fail2ban) 2>&1 | tee -a "$DETAIL_LOG"
 echo "          mysql:" $(systemctl is-active mysql) 2>&1 | tee -a "$DETAIL_LOG"
-if [ "$INSTALL_PHPMYADMIN" == "true" ] ; then
+if [ "$HOSTNAME" == "PLEX_HOST" ] ; then
     echo "plexmediaserver:" $(snap services plexmediaserver) 2>&1 | tee -a "$DETAIL_LOG" ; 
     fi
 echo "        postfix:" $(systemctl is-active postfix) 2>&1 | tee -a "$DETAIL_LOG"
@@ -684,16 +647,6 @@ f_record_to_installation_log "$0 done"
 
 exit 0
 
-
 #####################################################################################################
 #####################################################################################################
-#####################################################################################################
-#####################################################################################################
-#####################################################################################################
-#####################################################################################################
-#####################################################################################################
-#####################################################################################################
-
-# Last Jersey Wall ...
-exit 1
 
