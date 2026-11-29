@@ -28,7 +28,7 @@ network:
 #            set-name: wifi0
 #            access-points:
 #                "Hog Heaven DSM":
-#                    password: "fuckitymcfuckface"
+#                    password: "XXX"
 #            dhcp4: true
 #            dhcp4-overrides: # This section added 2024-07-08
 #                route-metric: 2500 # lower numbers have highest priority
