@@ -303,7 +303,7 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 		chown -f $ADMIN_USER:$ADMIN_USER $COLD_BACKUP_LOG
 
 	# /home/lhensley/vim Vim and vi config files
-		echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating permissions for "$ADMIN_HOME_DIR/.vim*" and "$ROOT_HOME_DIR/.vim*"
+		echo $0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating permissions for "$ADMIN_HOME_DIR/.vim*" and "$ROOT_HOME_DIR/.vim*"
 		chmod -fR 600 "$ADMIN_HOME_DIR/.vim"
 		chmod -fR 600 "$ROOT_HOME_DIR/.vim"
 		chown -fR $ADMIN_USER:$ADMIN_USER "$ADMIN_HOME_DIR/.vim"
@@ -318,7 +318,7 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 #			fi
 
 	# Set /lib/systemd/system ownership and permissions for $SERVICES_DIR
-		echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating permissions for $SERVICES_DIR
+		echo $0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating permissions for $SERVICES_DIR
 		chown -R $ROOT_USER:$ROOT_USER $SERVICES_DIR
 		find $SERVICES_DIR -type d -print -exec chmod $PERMISSIONS_SERVICES_DIR {} \; >> /dev/null 2>&1
 		find $SERVICES_DIR -type f -print -exec chmod $PERMISSIONS_SERVICES_FILES {} \; >> /dev/null 2>&1
