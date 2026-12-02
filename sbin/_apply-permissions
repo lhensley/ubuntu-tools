@@ -266,7 +266,7 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 			chmod -f 644 /etc/ssl/*.cnf
 
 	# /etc/ufw/applications.d
-		echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating permissions for /etc/ufw/applications.d
+		echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating permissions for /etc/ufw/applications.d"
 		chown -fR $ROOT_USER:$ROOT_USER /etc/ufw/applications.d
 		chmod -fR 644 /etc/ufw/applications.d/*
 
@@ -357,7 +357,7 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 
 	# ~/.ssh
 #		if $(f_is_installed "ssh"); then
-			echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating permissions for $ADMIN_HOME_DIR/.ssh and $ROOT_HOME_DIR/.ssh
+			echo "$0, line ${LINENO}, $(date +"%F %T.%3N %Z"): Updating permissions for $ADMIN_HOME_DIR/.ssh and $ROOT_HOME_DIR/.ssh"
 			chown -fR $ADMIN_USER:$ADMIN_USER $ADMIN_HOME_DIR/.ssh
 			chown -fR $ROOT_USER:$ROOT_USER $ROOT_HOME_DIR/.ssh
 			chmod -f 700 $ADMIN_HOME_DIR/.ssh $ROOT_HOME_DIR/.ssh

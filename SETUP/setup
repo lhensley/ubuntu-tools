@@ -17,19 +17,31 @@
 # NOTES
 #####################################################################################################
 
+# CHECK: Is my Google password in the postfix files (main.cf and master.cf)?
+#    Not in ubuntu-tools; in lifeboat
+# For ddclient, can the password be imported from another file (include)?
+#    (No.)
+# maria? (no worry)
+# line 356
+# cluster: cp, chmod, cp just above installed phpMyAdmin
+# Does sudo upd obviate the need for running apt-get dist-upgrade at the end?
+# Manual password files for MySQL, ddclient, postfix, phpMyAdmin?
+
+#   Restore
+#     /etc for aliases*, MySQL, ddclient, postfox, phpMyAdmin
+#     mysql
+#     crontab
+#     /var/www & owners
+#     plex
+
+
 # Manual processes
-#   OpenVPN on $PRIMARY_HOST only
+#   OpenVPN setup. See "INSTALL OpenVPN Access Server" below.
 #   Ubuntu Pro (https://ubuntu.com/pro)
 #   crontab
 #   enter actual (new) passwords for admin & lhensley
 #   Change passwords on OpenVPN, mySQL
 #   phpmyadmin blowfish
-#   Restore
-#     /etc/aliases and /etc/aliases.db
-#     mysql
-#     crontab
-#     /var/www
-#     plex
 # 
 # To Do
 #   Adjust owners in /var
@@ -80,9 +92,11 @@ OPENVPN_HOST="$PRIMARY_HOST"
 PHPMYADMIN_HOST="$PRIMARY_HOST"
 PLEX_HOST="$PRIMARY_HOST"
 
-COPY_LIFEBOAT=true
 LIFEBOAT_MOUNT_POINT=/mnt/4TBA
 LIFEBOAT_DRIVE_UUID=41102e3a-dac6-45b4-9a5b-20816b7530ea
+LOCAL_LIFEBOAT="/var/restores/lifeboat"
+
+PHPMYADMIN_DIR="/usr/share/phpmyadmin"
 
 # Possible values for TIMEZONE: 
 # "America/Honolulu" "America/Anchorage" "America/Los_Angeles" "America/Phoenix" 
@@ -357,20 +371,14 @@ if [ $HOSTNAME == "$LIFEBOAT_HOST" ]; then
         "Copying the lifeboat to home directory for $PRIMARY_HOST only." 2>&1 | tee -a "$DETAIL_LOG"
 
     mount -a -U "$LIFEBOAT_DRIVE_UUID" -t ext4 $LIFEBOAT_MOUNT_POINT &>> "$DETAIL_LOG"
-    LOCAL_LIFEBOAT="/var/restores/$(date +'%Y-%m-%d')"
     mkdir -p "$LOCAL_LIFEBOAT"
     rsync -aE --delete "$LIFEBOAT_MOUNT_POINT/lifeboat"/* "$LOCAL_LIFEBOAT"/
-    chmod 700 $ADMIN_DIR/lifeboat   # Owned by root, permissions only to root
-    ln "$LOCAL_LIFEBOAT"/var/spool/cron/crontabs/* "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG"
-    ln "$LOCAL_LIFEBOAT"/etc/aliases* "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG"
-    chown -R root:root "$LOCAL_LIFEBOAT"/*
-    chmod -R 600 "$LOCAL_LIFEBOAT"/*
-    ln -s "$LOCAL_LIFEBOAT" "$ADMIN_DIR"/lifeboat &>> "$DETAIL_LOG"
+    ln -s "$LOCAL_LIFEBOAT" "$ADMIN_DIR"
+    ln -s "$LOCAL_LIFEBOAT"/var/spool/cron/crontabs "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG"
 
     f_record_to_installation_log "copied lifeboat to ~/lifeboat"
 
     fi
-
 
 
 #####################################################################################################
@@ -533,7 +541,7 @@ if [ "$HOSTNAME" == "$DDCLIENT_HOST" ]; then
     apt-get --yes install ddclient &>> "$DETAIL_LOG"
 
     # NOTES:
-    # As of 11/14/2026 (and earlier), the ddns service is at namecheap
+    # As of 11/14/2026 (and earlier), the ddns service is at namecheap (not dynu)
     # To force an update and give you diagnostic data: 
     #   ddclient -daemon=0 -debug -verbose -noquiet -force
 
@@ -542,7 +550,7 @@ if [ "$HOSTNAME" == "$DDCLIENT_HOST" ]; then
     fi
 
 # NOTES:
-# As of 11/14/2026 (and earlier), the ddns service is at namecheap
+# As of 11/14/2026 (and earlier), the ddns service is at namecheap (not dynu)
 # To force an update and give you diagnostic data: 
 #   ddclient -daemon=0 -debug -verbose -noquiet -force
 
@@ -562,11 +570,21 @@ if [ "$HOSTNAME" == "$PHPMYADMIN_HOST" ]; then
     # apt purge --yes phpmyadmin php-mbstring php-zip php-gd php-json php-curl
     apt-get install --yes phpmyadmin php-mbstring php-zip php-gd php-json php-curl &>> "$DETAIL_LOG"
     phpenmod mbstring &>> "$DETAIL_LOG"
+
+    # Get config.inc.php from lifeboat, and replace $PHPMYADMIN_DIR with the correct path
     cp $GIT_UBUNTU_TOOLS_CONFIGS/etc/phpmyadmin/config.inc.php $PHPMYADMIN_DIR/config.inc.php &>> "$DETAIL_LOG"
+
+    # replace $PHPMYADMIN_DIR with the correct path
     chown -R www-data:www-data $PHPMYADMIN_DIR &>> "$DETAIL_LOG"
+
+    # replace $PHPMYADMIN_DIR with the correct path
     chmod 600 $PHPMYADMIN_DIR/config.inc.php &>> "$DETAIL_LOG"
+
     mkdir -p /etc/phpmyadmin/MySQL-Certs &>> "$DETAIL_LOG"
+
+    # replace $MYSQL_CLIENT_CERTS_DIR and MySQL-Certs with the correct paths
     cp "$MYSQL_CLIENT_CERTS_DIR"/* /etc/phpmyadmin/MySQL-Certs/ &>> "$DETAIL_LOG"
+
     chown -R root:root /etc/phpmyadmin/MySQL-Certs &>> "$DETAIL_LOG"
     systemctl restart apache2 &>> "$DETAIL_LOG" 
 
@@ -598,7 +616,13 @@ if [ "$HOSTNAME" == "$PLEX_HOST" ]; then
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Cleaning up." 2>&1 | tee -a "$DETAIL_LOG"
 
+# Upgrade packages
+apt-get update &>> "$DETAIL_LOG" && apt-get --yes dist-upgrade &>> "$DETAIL_LOG"
+
+# Drop link at "$ADMIN_DIR/lifeboat"
 unlink "$ADMIN_DIR/lifeboat" &>> "$DETAIL_LOG"
+
+# Run upd from ubuntu-tools
 upd &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "cleaned up"
@@ -610,6 +634,8 @@ f_record_to_installation_log "cleaned up"
 
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Checking services." 2>&1 | tee -a "$DETAIL_LOG"
+
+echo "" 2>&1 | tee -a "$DETAIL_LOG"
 
 if [ "$HOSTNAME" == "$APACHE2_HOST" ] ; then
     echo "        apache2:" $(systemctl is-active apache2) 2>&1 | tee -a "$DETAIL_LOG" ; 
@@ -628,6 +654,8 @@ echo "            ssh:" $(systemctl is-active ssh) 2>&1 | tee -a "$DETAIL_LOG"
 echo "            ufw:" $(systemctl is-active ufw) 2>&1 | tee -a "$DETAIL_LOG"
 echo "         webmin:" $(systemctl is-active webmin) 2>&1 | tee -a "$DETAIL_LOG"
 
+echo "" 2>&1 | tee -a "$DETAIL_LOG"
+
 f_record_to_installation_log "checked services"
 
 
@@ -637,7 +665,7 @@ f_record_to_installation_log "checked services"
 
 echo "Check script notes for important manual configuration." 2>&1 | tee -a "$DETAIL_LOG"
 # echo "You may want to delete file $0." 2>&1 | tee -a "$DETAIL_LOG"
-echo "Rebooting is MANDATORY." 2>&1 | tee -a "$DETAIL_LOG"
+echo "Rebooting is MANDATORY (sudo reboot now)." 2>&1 | tee -a "$DETAIL_LOG"
 
 f_record_to_installation_log "$0 done"
 
