@@ -1,0 +1,105 @@
+
+
+#####################################################################################################
+# NOTES
+#####################################################################################################
+
+STATUS
+  time zone set: DONE
+    To test:  sudo timedatectl
+  ufw: Modified below; needs testing after re-load
+    Still need:
+      Remote "allows" for uninstalled service (e.g., openVPN) or get that into _apply_configs
+      Activate/enable  (added in basic utilities)
+        Needs:  sudo ufw --force enable.
+        To test:  sudo ufw show listening
+      Bizarre stuff in _apply-configs, ufw section. What does this do???
+  upd
+  ddclient
+  cron
+  certbot/LetsEncrypt
+  postfix
+  Webmin
+  openVPN
+  Apache 2
+  MySQL
+    Need to set passwords
+  php
+  phpMyAdmin
+  https://lanehensley.org/files
+  https://lanehensley.org
+  Plex Media Server
+  MiniDLNA server
+  Passwords & Blowfish regenerated
+  New SSH certs
+  Re-establish lifeboat
+
+
+
+
+
+
+
+# CHECK: Is my Google password in the postfix files (main.cf and master.cf)?
+#    Not in ubuntu-tools; in lifeboat
+# For ddclient, can the password be imported from another file (include)?
+#    (No.)
+# maria? (no worry)
+# line 356 (OK)
+# cluster: cp, chmod, cp just above installed phpMyAdmin (OK)
+# Does sudo upd obviate the need for running apt-get dist-upgrade at the end? (OK)
+# Manual password files for MySQL, ddclient, postfix, phpMyAdmin? (maybe; see restores below)
+
+#   Restore
+#     phpMyAdmin
+#     HOME: /etc/mysql /etc/postfix, phpMyAdmin
+#     mysql
+#     crontab
+#     /var/www & owners
+#     plex
+
+# Don't install openvpn if it already is installed. Overwrites badly.
+# Figure out what to do about the password on ddclient
+# Is the Google password embedded in the postfix files?
+# Embedded blowfish for phpmyadmin in config.inc.php
+
+
+
+cp "$LOCAL_LIFEBOAT"/etc/alias* /etc/  #/etc/alias*
+if [ -d "$LOCAL_LIFEBOAT/etc/mysql ] ; then 
+    rm -rf /etc/mysql
+    cp -r "$LOCAL_LIFEBOAT"/etc/mysql /etc/  #/etc/mysql
+    rm -rf /etc/mysql/maria*
+    fi
+if [ -d "$LOCAL_LIFEBOAT/usr/share/phpmyadmin ] ; then 
+    rm -rf /usr/share/phpmyadmin
+    cp -r "$LOCAL_LIFEBOAT"/usr/share/phpmyadmin /usr/share/
+    fi
+rm -rf /etc/postfix
+    cp -r "$LOCAL_LIFEBOAT"/etc/postfix /etc/  #/etc/postfix
+rm -rf "$ADMIN_DIR"/OldHome
+    mkdir "$ADMIN_DIR"/OldHome
+    cp -r "$LOCAL_LIFEBOAT$ADMIN_DIR" "$ADMIN_DIR"/OldHome  #/home/lhensley/ to OldHome
+if [ -d "$LOCAL_LIFEBOAT$ADMIN_DIR"/.HandBrakes ] ; then 
+    cp -r "$LOCAL_LIFEBOAT$ADMIN_DIR"/.HandBrakes "$ADMIN_DIR"/ #/home/lhensley/.HandBrake*
+    fi
+if [ -d "$LOCAL_LIFEBOAT"/usr/share/phpmyadmin ] ; then 
+    rm -rf /usr/share/phpmyadmin
+    cp -r "$LOCAL_LIFEBOAT"/usr/share/phpmyadmin /usr/share/  #/usr/share/phpmyadmin
+    fi
+
+
+
+
+# Manual processes
+#   OpenVPN setup. See "INSTALL OpenVPN Access Server" below.
+#   Ubuntu Pro (https://ubuntu.com/pro)
+#   crontab
+#   enter actual (new) passwords for admin & lhensley
+#   Change passwords on OpenVPN, mySQL
+#   phpmyadmin blowfish
+# 
+# To Do
+#   Adjust owners in /var
+#
+

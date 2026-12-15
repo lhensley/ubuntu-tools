@@ -1,5 +1,5 @@
 #!/bin/bash
-# setup2026
+# setup
 # Updated 28 Nov 2026
 
 
@@ -12,40 +12,6 @@
 # Past this code and paste into the command line:
 #   echo "Paste the script here, then CTRL-D."; cat > ./setup; sudo chmod 700 ./setup; sudo ./setup
 
-
-#####################################################################################################
-# NOTES
-#####################################################################################################
-
-# CHECK: Is my Google password in the postfix files (main.cf and master.cf)?
-#    Not in ubuntu-tools; in lifeboat
-# For ddclient, can the password be imported from another file (include)?
-#    (No.)
-# maria? (no worry)
-# line 356
-# cluster: cp, chmod, cp just above installed phpMyAdmin
-# Does sudo upd obviate the need for running apt-get dist-upgrade at the end?
-# Manual password files for MySQL, ddclient, postfix, phpMyAdmin?
-
-#   Restore
-#     /etc for aliases*, MySQL, ddclient, postfox, phpMyAdmin
-#     mysql
-#     crontab
-#     /var/www & owners
-#     plex
-
-
-# Manual processes
-#   OpenVPN setup. See "INSTALL OpenVPN Access Server" below.
-#   Ubuntu Pro (https://ubuntu.com/pro)
-#   crontab
-#   enter actual (new) passwords for admin & lhensley
-#   Change passwords on OpenVPN, mySQL
-#   phpmyadmin blowfish
-# 
-# To Do
-#   Adjust owners in /var
-#
 
 #####################################################################################################
 # VARIABLES
@@ -237,9 +203,16 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Installing basic utilities." 2>&1 | tee -a "$DETAIL_LOG"
 
 apt-get --yes install apg at curl debconf-utils fail2ban \
-    fwupd gpg gzip libssl-dev mailutils moreutils openssl tzdata \
+    fwupd gpg gzip libssl-dev mailutils moreutils nfs-kernel-server openssl tzdata \
     ubuntu-pro-client ufw unzip uuid-runtime &>> "$DETAIL_LOG"
 apt-get --yes install --only-upgrade ubuntu-pro-client &>> "$DETAIL_LOG"
+ufw allow 'OpenSSH'
+ufw allow from 192.168.168.0/24 to any app NFSv4
+ufw allow from 10.0.0.0/8 to any app NFSv4
+ufw allow from 192.168.168.0/24 to any app Samba
+ufw allow from 10.0.0.0/8 to any app Samba
+ufw allow from fd00:: to any app Samba
+ufw --force enable &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "installed basic utilities"
 
@@ -260,6 +233,9 @@ WEBMIN_PACKATES+=" python libsocket6-perl libapt-pkg-perl"
 apt-get install --yes $WEBMIN_PACKAGES &>> "$DETAIL_LOG"
 dpkg --install ./webmin-current.deb &>> "$DETAIL_LOG"
 rm -f ./webmin-current.deb &>> "$DETAIL_LOG"
+ufw allow from 192.168.168.0/24 to any app Webmin
+ufw allow from 10.0.0.0/8 to any app Webmin
+ufw allow from fd00:: to any app Webmin
 
 f_record_to_installation_log "installed webmin"
 
@@ -334,6 +310,8 @@ if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
     rm ./password_temp &>> "$DETAIL_LOG"
     chmod 600 $ADMIN_DIR/.openvpn_as_password &>> "$DETAIL_LOG"
     chown $ADMIN_USER:$ADMIN_USER $ADMIN_DIR/.openvpn_as_password &>> "$DETAIL_LOG"
+
+    ufw allow 'OpenVPN'
 
     f_record_to_installation_log "installed OpenVPN Access Server"
     fi
@@ -435,6 +413,7 @@ if [ "$HOSTNAME" == "$APACHE2_HOST" ]; then
 
     apt-get --yes install apache2-doc apache2-suexec-pristine &>> "$DETAIL_LOG"
     a2enmod ssl rewrite &>> "$DETAIL_LOG"
+    ufw allow 'Apache Full'
     systemctl restart apache2 &>> "$DETAIL_LOG"
 
     f_record_to_installation_log "installed apache2"
@@ -456,6 +435,7 @@ PHP_PACKAGES+=" libc-client2007e mlock uw-mailutils"
 # apt purge --yes $PHP_PACKAGES
 apt-get install --yes $PHP_PACKAGES &>> "$DETAIL_LOG"
 phpenmod gd curl ldap mbstring &>> "$DETAIL_LOG"
+ufw allow 'MySQL'
 systemctl restart apache2 &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "installed php"
@@ -603,6 +583,7 @@ if [ "$HOSTNAME" == "$PLEX_HOST" ]; then
         "Installing Plex Media Server." 2>&1 | tee -a "$DETAIL_LOG"
 
     snap install plexmediaserver &>> "$DETAIL_LOG"
+    ufw allow 'Plex Media Server'
 
     f_record_to_installation_log "installed Plex Media Server"
 
@@ -618,6 +599,7 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
 
 # Upgrade packages
 apt-get update &>> "$DETAIL_LOG" && apt-get --yes dist-upgrade &>> "$DETAIL_LOG"
+apt-get --yes autoremove &>> "$DETAIL_LOG"
 
 # Drop link at "$ADMIN_DIR/lifeboat"
 unlink "$ADMIN_DIR/lifeboat" &>> "$DETAIL_LOG"
@@ -635,7 +617,7 @@ f_record_to_installation_log "cleaned up"
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Checking services." 2>&1 | tee -a "$DETAIL_LOG"
 
-echo "" 2>&1 | tee -a "$DETAIL_LOG"
+echo "" | tee -a "$DETAIL_LOG"
 
 if [ "$HOSTNAME" == "$APACHE2_HOST" ] ; then
     echo "        apache2:" $(systemctl is-active apache2) 2>&1 | tee -a "$DETAIL_LOG" ; 
@@ -654,7 +636,7 @@ echo "            ssh:" $(systemctl is-active ssh) 2>&1 | tee -a "$DETAIL_LOG"
 echo "            ufw:" $(systemctl is-active ufw) 2>&1 | tee -a "$DETAIL_LOG"
 echo "         webmin:" $(systemctl is-active webmin) 2>&1 | tee -a "$DETAIL_LOG"
 
-echo "" 2>&1 | tee -a "$DETAIL_LOG"
+echo "" | tee -a "$DETAIL_LOG"
 
 f_record_to_installation_log "checked services"
 
