@@ -375,11 +375,10 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 		# Ubuntu Server makes use of Netplan paired with systemd-networkd
 		# Ubuntu Desktop uses NetworkManager
 		if systemctl list-unit-files systemd-networkd &>/dev/null; then systemctl restart systemd-networkd; fi
-		#### WHAT THE HELL ARE THE NEXT FOUR LINES FOR ?!?!?!?
-			if systemctl ufw systemd-networkd &>/dev/null; then systemctl restart ufw; fi
-			if systemctl apache2 systemd-networkd &>/dev/null; then systemctl restart apache2; fi
-			if systemctl mysql systemd-networkd &>/dev/null; then systemctl restart mysql; fi
-			if systemctl webmin systemd-networkd &>/dev/null; then systemctl restart webmin; fi
+		if systemctl ufw systemd-networkd &>/dev/null; then systemctl restart ufw; fi
+		if systemctl apache2 systemd-networkd &>/dev/null; then systemctl restart apache2; fi
+		if systemctl mysql systemd-networkd &>/dev/null; then systemctl restart mysql; fi
+		if systemctl webmin systemd-networkd &>/dev/null; then systemctl restart webmin; fi
 		fi
 
 # Update $PHPMYADMIN_DIR/config.inc.php

@@ -202,17 +202,74 @@ f_record_to_installation_log "universe repository installed and apt packages upd
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Installing basic utilities." 2>&1 | tee -a "$DETAIL_LOG"
 
+apps="/etc/ufw/applications.d/apps"
+rm -r /etc/ufw/applications.d/*
+
+echo '# See https://ubuntu.com/server/docs/how-to/security/firewalls/' >> $apps
+echo '' >> $apps
+echo '[Git]' >> $apps
+echo 'title="Git"' >> $apps
+echo 'description="Distributed version control system"' >> $apps
+echo 'ports=9418/tcp' >> $apps
+echo '' >> $apps
+echo '[HTTP and HTTPS]' >> $apps
+echo 'title="HTTP and HTTPS"' >> $apps
+echo 'description="Hypertext Transfer Protocol and Hypertext Transfer Protocol Secure"' >> $apps
+echo 'ports=80/tcp|443/tcp' >> $apps
+echo '' >> $apps
+echo '[MySQL]' >> $apps
+echo 'title="MySQL"' >> $apps
+echo 'description="Database Manager"' >> $apps
+echo 'ports=3306/tcp' >> $apps
+echo '' >> $apps
+echo '[OpenVPN]' >> $apps
+echo 'title="OpenVPN"' >> $apps
+echo 'description="Virtual Private Network"' >> $apps
+echo 'ports=935/udp|1194/udp' >> $apps
+echo '' >> $apps
+echo '[Plex]' >> $apps
+echo 'title="Plex"' >> $apps
+echo 'description="Plex"' >> $apps
+echo 'ports=32400/tcp|3005/tcp|5353/udp|8324/tcp|32410:32414/udp|1900/udp|32469/tcp' >> $apps
+echo '' >> $apps
+echo '[SMB]' >> $apps
+echo 'title="SMB"' >> $apps
+echo 'description="File and print server for Windows, macos, and Linux clients"' >> $apps
+echo 'ports=137,138/udp|139,445/tcp' >> $apps
+echo '' >> $apps
+echo '[SMTP with STARTTLS]' >> $apps
+echo 'title="SMTP with STARTTLS"' >> $apps
+echo 'description="See https://www.fortra.com/blog/smtps-how-to-secure-smtp-with-ssl-tls-which-port-to-use"' >> $apps
+echo 'ports=587/tcp' >> $apps
+echo '' >> $apps
+echo '[SSH]' >> $apps
+echo 'title="Secure shell server"' >> $apps
+echo 'description="SSH is a free implementation of the Secure Shell protocol."' >> $apps
+echo 'ports=22/tcp' >> $apps
+echo '' >> $apps
+echo '[Tautulli]' >> $apps
+echo 'title="Tautulli"' >> $apps
+echo 'description="Statistics for Plex Media Server"' >> $apps
+echo 'ports=8181/tcp' >> $apps
+echo '' >> $apps
+echo '[Webmin]' >> $apps
+echo 'title="Webmin"' >> $apps
+echo 'description="System administration tool"' >> $apps
+echo 'ports=10000:10010/tcp' >> $apps
+echo '' >> $apps
+
+chown root:root $apps
+chmod 644 $apps
+
 apt-get --yes install apg at curl debconf-utils fail2ban \
-    fwupd gpg gzip libssl-dev mailutils moreutils nfs-kernel-server openssl tzdata \
+    fwupd gpg gzip libssl-dev mailutils moreutils openssl tzdata \
     ubuntu-pro-client ufw unzip uuid-runtime &>> "$DETAIL_LOG"
 apt-get --yes install --only-upgrade ubuntu-pro-client &>> "$DETAIL_LOG"
-ufw allow 'OpenSSH'
-ufw allow from 192.168.168.0/24 to any app NFSv4
-ufw allow from 10.0.0.0/8 to any app NFSv4
-ufw allow from 192.168.168.0/24 to any app Samba
-ufw allow from 10.0.0.0/8 to any app Samba
-ufw allow from fd00:: to any app Samba
-ufw --force enable &>> "$DETAIL_LOG"
+ufw allow 'SSH' &>> "$DETAIL_LOG"
+ufw allow from 192.168.168.0/24 to any app 'SMB' &>> "$DETAIL_LOG"
+ufw allow from 10.0.0.0/8 to any app 'SMB' &>> "$DETAIL_LOG"
+ufw allow from fd00:: to any app 'SMB' &>> "$DETAIL_LOG"
+ufw --force enable &>> "$DETAIL_LOG" &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "installed basic utilities"
 
@@ -233,9 +290,9 @@ WEBMIN_PACKATES+=" python libsocket6-perl libapt-pkg-perl"
 apt-get install --yes $WEBMIN_PACKAGES &>> "$DETAIL_LOG"
 dpkg --install ./webmin-current.deb &>> "$DETAIL_LOG"
 rm -f ./webmin-current.deb &>> "$DETAIL_LOG"
-ufw allow from 192.168.168.0/24 to any app Webmin
-ufw allow from 10.0.0.0/8 to any app Webmin
-ufw allow from fd00:: to any app Webmin
+ufw allow from 192.168.168.0/24 to any app 'Webmin' &>> "$DETAIL_LOG"
+ufw allow from 10.0.0.0/8 to any app 'Webmin' &>> "$DETAIL_LOG"
+ufw allow from fd00:: to any app 'Webmin' &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "installed webmin"
 
@@ -311,7 +368,7 @@ if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
     chmod 600 $ADMIN_DIR/.openvpn_as_password &>> "$DETAIL_LOG"
     chown $ADMIN_USER:$ADMIN_USER $ADMIN_DIR/.openvpn_as_password &>> "$DETAIL_LOG"
 
-    ufw allow 'OpenVPN'
+    ufw allow 'OpenVPN' &>> "$DETAIL_LOG"
 
     f_record_to_installation_log "installed OpenVPN Access Server"
     fi
@@ -413,7 +470,7 @@ if [ "$HOSTNAME" == "$APACHE2_HOST" ]; then
 
     apt-get --yes install apache2-doc apache2-suexec-pristine &>> "$DETAIL_LOG"
     a2enmod ssl rewrite &>> "$DETAIL_LOG"
-    ufw allow 'Apache Full'
+    ufw allow 'HTTP and HTTPS' &>> "$DETAIL_LOG"
     systemctl restart apache2 &>> "$DETAIL_LOG"
 
     f_record_to_installation_log "installed apache2"
@@ -435,7 +492,7 @@ PHP_PACKAGES+=" libc-client2007e mlock uw-mailutils"
 # apt purge --yes $PHP_PACKAGES
 apt-get install --yes $PHP_PACKAGES &>> "$DETAIL_LOG"
 phpenmod gd curl ldap mbstring &>> "$DETAIL_LOG"
-ufw allow 'MySQL'
+ufw allow 'MySQL' &>> "$DETAIL_LOG"
 systemctl restart apache2 &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "installed php"
@@ -583,7 +640,7 @@ if [ "$HOSTNAME" == "$PLEX_HOST" ]; then
         "Installing Plex Media Server." 2>&1 | tee -a "$DETAIL_LOG"
 
     snap install plexmediaserver &>> "$DETAIL_LOG"
-    ufw allow 'Plex Media Server'
+    ufw allow 'Plex Media Server' &>> "$DETAIL_LOG"
 
     f_record_to_installation_log "installed Plex Media Server"
 

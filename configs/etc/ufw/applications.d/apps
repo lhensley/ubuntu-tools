@@ -1,0 +1,51 @@
+# See https://ubuntu.com/server/docs/how-to/security/firewalls/
+
+[Git]
+title="Git"
+description="Distributed version control system"
+ports=9418/tcp
+
+[HTTP and HTTPS]
+title="HTTP and HTTPS"
+description="Hypertext Transfer Protocol and Hypertext Transfer Protocol Secure"
+ports=80/tcp|443/tcp
+
+[MySQL]
+title="MySQL"
+description="Database Manager"
+ports=3306/tcp
+
+[OpenVPN]
+title="OpenVPN"
+description="Virtual Private Network"
+ports=935/udp|1194/udp
+
+[Plex]
+title="Plex"
+description="Plex"
+ports=32400/tcp|3005/tcp|5353/udp|8324/tcp|32410:32414/udp|1900/udp|32469/tcp
+
+[SMB]
+title="SMB"
+description="File and print server for Windows, macos, and Linux clients"
+ports=137,138/udp|139,445/tcp
+
+[SMTP with STARTTLS]
+title="SMTP with STARTTLS"
+description="See https://www.fortra.com/blog/smtps-how-to-secure-smtp-with-ssl-tls-which-port-to-use"
+ports=587/tcp
+
+[SSH]
+title="Secure shell server"
+description="SSH is a free implementation of the Secure Shell protocol."
+ports=22/tcp
+
+[Tautulli]
+title="Tautulli"
+description="Statistics for Plex Media Server"
+ports=8181/tcp
+
+[Webmin]
+title="Webmin"
+description="System administration tool"
+ports=10000:10010/tcp

@@ -5,17 +5,17 @@
 #####################################################################################################
 
 STATUS
-  time zone set: DONE
+  DONE: time zone set: DONE
     To test:  sudo timedatectl
-  ufw: Modified below; needs testing after re-load
+  DONE: ufw: Modified below; needs testing after re-load
     Still need:
       Remote "allows" for uninstalled service (e.g., openVPN) or get that into _apply_configs
       Activate/enable  (added in basic utilities)
         Needs:  sudo ufw --force enable.
         To test:  sudo ufw show listening
       Bizarre stuff in _apply-configs, ufw section. What does this do???
-  upd
-  ddclient
+  DONE: upd
+  DONE: ddclient
   cron
   certbot/LetsEncrypt
   postfix
