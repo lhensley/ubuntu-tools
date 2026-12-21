@@ -123,8 +123,8 @@ APACHE2_HOST="$PRIMARY_HOST"
 CERTBOT_HOST="$PRIMARY_HOST"
 DDCLIENT_HOST="$PRIMARY_HOST"
 LIFEBOAT_HOST="$PRIMARY_HOST"
-# OPENVPN_HOST="$PRIMARY_HOST"
-OPENVPN_HOST="fake_host_for_testing"
+OPENVPN_HOST="$PRIMARY_HOST"
+# OPENVPN_HOST="fake_host_for_testing"
 PHPMYADMIN_HOST="$PRIMARY_HOST"
 PLEX_HOST="$PRIMARY_HOST"
 WIREGUARD_HOST="$PRIMARY_HOST"
@@ -742,13 +742,13 @@ if [ "$HOSTNAME" == "$PLEX_HOST" ]; then
         "Installing Plex Media Server." 2>&1 | tee -a "$DETAIL_LOG"
 
     # Based on https://support.plex.tv/articles/235974187-enable-repository-updating-for-supported-linux-server-distributions/
-    rm -fv /etc/apt/sources.list.d/plex*
-    apt-get install -y curl gnupg2
+    rm -fv /etc/apt/sources.list.d/plex* &>> "$DETAIL_LOG" 
+    apt-get install -y curl gnupg2 &>> "$DETAIL_LOG" 
     curl -L https://downloads.plex.tv/plex-keys/PlexSign.v2.key | gpg --yes --dearmor -o \
-        /etc/apt/keyrings/plexmediaserver.v2.gpg
+        /etc/apt/keyrings/plexmediaserver.v2.gpg &>> "$DETAIL_LOG" 
     echo "deb [signed-by=/etc/apt/keyrings/plexmediaserver.v2.gpg]" \
-        "https://repo.plex.tv/deb/ public main" | sudo tee /etc/apt/sources.list.d/plex.list
-    apt-get install -y plexmediaserver
+        "https://repo.plex.tv/deb/ public main" | sudo tee /etc/apt/sources.list.d/plex.list &>> "$DETAIL_LOG" 
+    apt-get install -y plexmediaserver &>> "$DETAIL_LOG" 
 
     ufw allow 'Plex' &>> "$DETAIL_LOG"
 
@@ -834,7 +834,8 @@ cp /var/restores/lifeboat/etc/mysql /etc/mysql -r &>> "$DETAIL_LOG"
 systemctl restart mysql &>> "$DETAIL_LOG"
 
 # Need a more generic name for the backup file.
-mysql < /var/restores/lifeboat/backups/2026-08-14-dsm1.sql &>> "$DETAIL_LOG"
+# 2026-12-21 Commented out becauase it takes a LONG time to restore the databases. Do it later or drop media.
+# mysql < /var/restores/lifeboat/backups/2026-08-14-dsm1.sql &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "restored MySQL configuration"
 
@@ -846,10 +847,12 @@ f_record_to_installation_log "restored MySQL configuration"
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Restoring Plex configuration." 2>&1 | tee -a "$DETAIL_LOG"
 
-cp -r "/var/restores/lifeboat/backups/Plex Media Server" \
-    "/var/snap/plexmediaserver/common/Library/Application Support/"
+# FIX THIS! 
+# See https://support.plex.tv/articles/201539237-backing-up-plex-media-server-data/
+# cp -r "/var/restores/lifeboat/backups/Plex Media Server" \
+#     "/var/lib/plexmediaserver/Library/Application Support" &>> "$DETAIL_LOG"
 
-snap restart plexmediaserver &>> "$DETAIL_LOG"
+systemctl restart plexmediaserver &>> "$DETAIL_LOG"
 
 # Still needs to restore the data.
 
