@@ -1,27 +1,96 @@
 #!/bin/bash
 # setup
-# Updated 28 Nov 2026
+# Updated 18 Dec 2026
 
 
 #####################################################################################################
-# INSTRUCTIONS
+# INSTRUCTIONS FOR INSTALLATION OF OS FROM .ISO FILE
 #####################################################################################################
 
-# Copy this file to the ~ directory and set its permissions for 700.
-# Edit the file to adjust the VARIABLES definitions below.
-# Past this code and paste into the command line:
-#   echo "Paste the script here, then CTRL-D."; cat > ./setup; sudo chmod 700 ./setup; sudo ./setup
+#  1. Download the latest Ubuntu Server .iso file from https://ubuntu.com/download/server
+#     and add it to the bootable USB drive.
+#  2. Physically disconnect all external drives from the server except for the bootable USB drive.
+#  3. Boot the server from the USB drive and install Ubuntu Server.
+#     a. GNU GRUB: Try or Install Ubuntu Server
+#     b. Language: English
+#     c. Layout: English (US); Variant: English (US)
+#     d. Type of installation: Ubuntu Server
+#     e. Network configuration: (Just confirm that it got its address from DHCP.)
+#     f. Proxy address: [leave blank]
+#     g. Ubuntu archive mirror configuration / Mirror address: [accept default]
+#     h. Guided storage configuration: BE DAMN SURE IT'S THE BOOT DEVICE! 
+#        Use entire disk and DO NOT set up LVM
+#     i. Storage configuration: [CONFIRM THE BOOT DEVICE!]
+#        Confirm destruction action: Continue
+#     j. Profile setup: Enter your name, server name, username, and password.
+#     k. Upgrade to Ubuntu Pro: Skip for now
+#     l. Install OpenSSSH server: Yes
+#        i.   Import SSH key: 
+#             α. Import SSH identity: from GitHub
+#             β. GitHub username: lhensley
+#             γ. Import SSH key: [confirm]
+#        ii.  Import SSH key: [confirm]
+#        iii. Confirm SSH keys: [confirm]
+#        iv.  Done.
+#     m. Featured Server Snaps: [ignore and go to Done]
+#  4. Wait for Installation complete!, then then select Reboot Now.
+#  5. Remove the bootable USB drive from the server and add the external drives back to the server.
+#  6. Reboot the server.
+#  7. Use ssh to login as lhensley.
+
+
+#####################################################################################################
+# INSTRUCTIONS FOR RUNNING THIS SCRIPT
+#####################################################################################################
+
+#  1. Edit the file to adjust the VARIABLES definitions below.
+#  2. Past this code and paste into the command line:
+#     cd ~; echo "Paste the script here, then CTRL-D."; cat > ./setup; sudo chmod 700 ./setup; sudo ./setup
+
+
+#####################################################################################################
+# OTHER ETC
+#####################################################################################################
+
+# HandBrake
+# NetworkManager
+# alternatives
+# ca-certificates*
+# cron*
+# dbconfig-common
+# ddclient
+# fail2ban
+# fstab*
+# host*
+# letsencrypt
+# machine-id
+# mailname
+# netplan
+# networks
+# openvpn
+# php
+# phpmyadmin
+# profile*
+# samba
+# ssh
+# ssl
+# sudo.conf
+# sudoers*
+# timezone
+# ufw
+# vim
 
 
 #####################################################################################################
 # VARIABLES
 #####################################################################################################
 
-# These need to be defined here. DON'T MOVE THEM!
+# These need to be defined HERE. DON'T MOVE THEM!
 ADMIN_DIR="/home/lhensley"
 ADMIN_HOME_DIR="$ADMIN_DIR"
-INSTALL_LOG="$ADMIN_DIR/installation.log"
-DETAIL_LOG="$ADMIN_DIR/detail.log"
+INSTALL_LOG="/dev/stdout" # ; INSTALL_LOG="$ADMIN_DIR/installation.log"
+DETAIL_LOG="/dev/stdout" # ; DETAIL_LOG="$ADMIN_DIR/detail.log"
+
 
 # Get rid of old logs.
 rm -f "$DETAIL_LOG" "$INSTALL_LOG"
@@ -54,9 +123,11 @@ APACHE2_HOST="$PRIMARY_HOST"
 CERTBOT_HOST="$PRIMARY_HOST"
 DDCLIENT_HOST="$PRIMARY_HOST"
 LIFEBOAT_HOST="$PRIMARY_HOST"
-OPENVPN_HOST="$PRIMARY_HOST"
+# OPENVPN_HOST="$PRIMARY_HOST"
+OPENVPN_HOST="fake_host_for_testing"
 PHPMYADMIN_HOST="$PRIMARY_HOST"
 PLEX_HOST="$PRIMARY_HOST"
+WIREGUARD_HOST="$PRIMARY_HOST"
 
 LIFEBOAT_MOUNT_POINT=/mnt/4TBA
 LIFEBOAT_DRIVE_UUID=41102e3a-dac6-45b4-9a5b-20816b7530ea
@@ -110,6 +181,8 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
 
 cd ~/
 
+f_record_to_installation_log "changed directory to ~"
+
 
 #####################################################################################################
 # CHECK FOR SUDO
@@ -126,6 +199,8 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
     fi
 
+f_record_to_installation_log "checked for sudo"
+
 
 #####################################################################################################
 # CHECK FOR REQUIRED FILES
@@ -140,6 +215,7 @@ if $ABORT ; then
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "\e[1;31m  *** ABORTED. ***\n\033[0m:" 2>&1 | tee -a "$DETAIL_LOG"
     exit 1
+    f_record_to_installation_log "checked for required files"
     fi
 
 
@@ -159,13 +235,34 @@ f_record_to_installation_log "Time zone set to $TIMEZONE"
 
 
 #####################################################################################################
-# SAVE THE ORIGINAL / AND /boot FILE SYSTEMS.
+# SAVE THE ORIGINAL /etc/fstab.
 #####################################################################################################
+
+# WARNING: This will be a problem. 4TBA is not defined unless it was there at installation time. TBD.
 
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Saving the original /etc/fstab." 2>&1 | tee -a "$DETAIL_LOG"
 
-cp --update=none /etc/fstab /etc/fstab.original.install
+cp --update=none /etc/fstab /etc/fstab.original.install &>> "$DETAIL_LOG"
+
+f_record_to_installation_log "saved the original /etc/fstab"
+
+
+#####################################################################################################
+# MOUNTING LIFEBOAT MEDIA.
+#####################################################################################################
+
+if [ $HOSTNAME == "$PRIMARY_HOST" ]; then
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "Mounting lifeboat media." 2>&1 | tee -a "$DETAIL_LOG"
+
+    mkdir -p "$LIFEBOAT_MOUNT_POINT" &>> "$DETAIL_LOG"
+    chmod 700 "$LIFEBOAT_MOUNT_POINT" &>> "$DETAIL_LOG"
+    mount -U "$LIFEBOAT_DRIVE_UUID" -t ext4 "$LIFEBOAT_MOUNT_POINT" &>> "$DETAIL_LOG"
+
+    f_record_to_installation_log "mounted lifeboat media"
+
+    fi
 
 
 #####################################################################################################
@@ -175,7 +272,7 @@ cp --update=none /etc/fstab /etc/fstab.original.install
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Turning on non-interactive mode for installing applications." 2>&1 | tee -a "$DETAIL_LOG"
 
-export DEBIAN_FRONTEND=noninteractive
+export DEBIAN_FRONTEND=noninteractive &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "turned on non-interactive mode for installing applications"
 
@@ -203,7 +300,7 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Installing basic utilities." 2>&1 | tee -a "$DETAIL_LOG"
 
 apps="/etc/ufw/applications.d/apps"
-rm -r /etc/ufw/applications.d/*
+rm -rf /etc/ufw/applications.d/*
 
 echo '# See https://ubuntu.com/server/docs/how-to/security/firewalls/' >> $apps
 echo '' >> $apps
@@ -264,11 +361,14 @@ chmod 644 $apps
 apt-get --yes install apg at curl debconf-utils fail2ban \
     fwupd gpg gzip libssl-dev mailutils moreutils openssl tzdata \
     ubuntu-pro-client ufw unzip uuid-runtime &>> "$DETAIL_LOG"
-apt-get --yes install --only-upgrade ubuntu-pro-client &>> "$DETAIL_LOG"
-ufw allow 'SSH' &>> "$DETAIL_LOG"
-ufw allow from 192.168.168.0/24 to any app 'SMB' &>> "$DETAIL_LOG"
-ufw allow from 10.0.0.0/8 to any app 'SMB' &>> "$DETAIL_LOG"
-ufw allow from fd00:: to any app 'SMB' &>> "$DETAIL_LOG"
+# apt-get --yes install --only-upgrade ubuntu-pro-client &>> "$DETAIL_LOG"
+# ufw deny 'SSH' &>> "$DETAIL_LOG"
+ufw allow from 192.168.168.0/24 to any app 'SSH' &>> "$DETAIL_LOG" # Local Network IPv4
+ufw allow from 10.8.0.0/24 to any app 'SSH' &>> "$DETAIL_LOG" # OpenVPN IPv4
+ufw allow from fd00:: to any app 'SSH' &>> "$DETAIL_LOG" # Local Network IPv6
+ufw allow from 192.168.168.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv4
+ufw allow from 10.8.0.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # OpenVPN IPv4
+ufw allow from fd00:: to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv6
 ufw --force enable &>> "$DETAIL_LOG" &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "installed basic utilities"
@@ -281,21 +381,23 @@ f_record_to_installation_log "installed basic utilities"
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Installing webmin." 2>&1 | tee -a "$DETAIL_LOG"
 
-wget http://www.webmin.com/download/deb/webmin-current.deb &>> "$DETAIL_LOG"
-WEBMIN_PACKAGES="openssl libcurl4-openssl-dev libssl-dev perl"
-WEBMIN_PACKAGES+=" libnet-ssleay-perl libauthen-pam-perl"
-WEBMIN_PACKAGES+=" libpam-runtime libio-pty-perl apt-show-versions"
-WEBMIN_PACKATES+=" python libsocket6-perl libapt-pkg-perl"
-# apt purge --yes $WEBMIN_PACKAGES
-apt-get install --yes $WEBMIN_PACKAGES &>> "$DETAIL_LOG"
-dpkg --install ./webmin-current.deb &>> "$DETAIL_LOG"
-rm -f ./webmin-current.deb &>> "$DETAIL_LOG"
-ufw allow from 192.168.168.0/24 to any app 'Webmin' &>> "$DETAIL_LOG"
-ufw allow from 10.0.0.0/8 to any app 'Webmin' &>> "$DETAIL_LOG"
-ufw allow from fd00:: to any app 'Webmin' &>> "$DETAIL_LOG"
+# Based on https://webmin.com/download/
+curl -o ./webmin-setup-repo.sh \
+     https://raw.githubusercontent.com/webmin/webmin/master/webmin-setup-repo.sh &>> "$DETAIL_LOG"
+sh ./webmin-setup-repo.sh < /usr/bin/yes &>> "$DETAIL_LOG"
+apt-get install --install-recommends webmin usermin &>>"$DETAIL_LOG"
+rm -f ./webmin-setup-repo.sh &>> "$DETAIL_LOG"
+
+ufw allow from 192.168.168.0/24 to any app 'Webmin' &>> "$DETAIL_LOG" # Local Network IPv4
+ufw allow from 10.8.0.0/24 to any app 'Webmin' &>> "$DETAIL_LOG" # OpenVPN IPv4
+ufw allow from fd00:: to any app 'Webmin' &>> "$DETAIL_LOG" # Local Network IPv6
 
 f_record_to_installation_log "installed webmin"
 
+
+#####################################################################################################
+# INSTALL OpenVPN Access Server
+#####################################################################################################
 
 #####################################################################################################
 # INSTALL OpenVPN Access Server
@@ -332,14 +434,16 @@ f_record_to_installation_log "installed webmin"
 #       Logout
 #####################################################################################################
 
-#====================================================================================================
-# WARNING: I THINK THIS CODE DOESN'T WORK. NEED TO VERIFY. 23 Nov 2026
-#====================================================================================================
-
 if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Installing OpenVPN Access Server." 2>&1 | tee -a "$DETAIL_LOG"
 
+#   EXPERIMENTAL CODE. This wipes out existing OpenVPN installation.
+        systemctl stop openvpn* &>> "$DETAIL_LOG"
+        systemctl disable openvpn &>> "$DETAIL_LOG"
+        apt-get -y purge openvpn*  &>> "$DETAIL_LOG"
+        apt-get -y autoremove &>> "$DETAIL_LOG"
+        rm -rf /usr/local/openvpn_as &>> "$DETAIL_LOG"
     INSTALL_DIR="/tmp/.openvpn" &>> "$DETAIL_LOG"
     rm -rf "$INSTALL_DIR" &>> "$DETAIL_LOG"
     mkdir -p "$INSTALL_DIR" &>> "$DETAIL_LOG"
@@ -347,15 +451,11 @@ if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
     rm -f ./install.sh &>> "$DETAIL_LOG"
     wget -O ./install.sh https://packages.openvpn.net/as/install.sh &>> "$DETAIL_LOG"
     chmod 700 ./install.sh &>> "$DETAIL_LOG"
-    systemctl stop openvpn* &>> "$DETAIL_LOG"
-    systemctl disable openvpn* &>> "$DETAIL_LOG"
-    rm -rf /usr/local/openvpn_as &>> "$DETAIL_LOG"
-    apt-get -y purge openvpn*  &>> "$DETAIL_LOG"
-    apt-get -y autoremove  &>> "$DETAIL_LOG"
 
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-        "Executing ./install.sh" 2>&1 | tee -a "$DETAIL_LOG"    
-      ./install.sh --yes &>> "$DETAIL_LOG" 
+        "Executing ./install.sh" 2>&1 | tee -a "$DETAIL_LOG"
+    ./install.sh < /usr/bin/yes &>> "$DETAIL_LOG"
+
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "End ./install.sh; continuing installing OpenVPN Access Server." 2>&1 | tee -a "$DETAIL_LOG"
 
@@ -397,7 +497,7 @@ f_record_to_installation_log "mount points created for external storage"
 
 
 #####################################################################################################
-# COPY THE LIFEBOAT TO HOME DIRECTORY FOR $PRIMARY_HOST ONLY
+# COPY THE LIFEBOAT TO HOME DIRECTORY FOR $LIFEBOAT_HOST ONLY
 #####################################################################################################
 
 if [ $HOSTNAME == "$LIFEBOAT_HOST" ]; then
@@ -406,10 +506,10 @@ if [ $HOSTNAME == "$LIFEBOAT_HOST" ]; then
         "Copying the lifeboat to home directory for $PRIMARY_HOST only." 2>&1 | tee -a "$DETAIL_LOG"
 
     mount -a -U "$LIFEBOAT_DRIVE_UUID" -t ext4 $LIFEBOAT_MOUNT_POINT &>> "$DETAIL_LOG"
-    mkdir -p "$LOCAL_LIFEBOAT"
-    rsync -aE --delete "$LIFEBOAT_MOUNT_POINT/lifeboat"/* "$LOCAL_LIFEBOAT"/
-    ln -s "$LOCAL_LIFEBOAT" "$ADMIN_DIR"
-    ln -s "$LOCAL_LIFEBOAT"/var/spool/cron/crontabs "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG"
+    mkdir -p "$LOCAL_LIFEBOAT" &>> "$DETAIL_LOG"
+    rsync -aE --delete "$LIFEBOAT_MOUNT_POINT/lifeboat"/* "$LOCAL_LIFEBOAT"/ &>> "$DETAIL_LOG"
+    ln -s "$LOCAL_LIFEBOAT" "$ADMIN_DIR" &>> "$DETAIL_LOG"
+    ln -s "$LOCAL_LIFEBOAT"/var/spool/cron/crontabs "$LOCAL_LIFEBOAT"/backups/ &>> "$DETAIL_LOG" &>> "$DETAIL_LOG"
 
     f_record_to_installation_log "copied lifeboat to ~/lifeboat"
 
@@ -458,6 +558,8 @@ if [ ! $FUNCTIONS_ARE_DEFINED ]; then echo -e $0: "\e[1;31mFunctions not defined
 if [ ! $VARIABLES_ARE_DEFINED ]; then echo -e $0: "\e[1;31mVariables not defined. Aborting\n\033[0m:" \ 
     logger $0: Variables not defined. Aborting; exit 1; fi
 
+f_record_to_installation_log "included script setup file"
+
 
 #####################################################################################################
 # INSTALL APACHE2
@@ -492,7 +594,6 @@ PHP_PACKAGES+=" libc-client2007e mlock uw-mailutils"
 # apt purge --yes $PHP_PACKAGES
 apt-get install --yes $PHP_PACKAGES &>> "$DETAIL_LOG"
 phpenmod gd curl ldap mbstring &>> "$DETAIL_LOG"
-ufw allow 'MySQL' &>> "$DETAIL_LOG"
 systemctl restart apache2 &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "installed php"
@@ -553,15 +654,21 @@ mysql -e "FLUSH PRIVILEGES;"  &>> "$DETAIL_LOG" # Flush the privileges tables
 sed -i 's/127.0.0.1/0.0.0.0/g' /etc/mysql/mysql.conf.d/mysqld.cnf &>> "$DETAIL_LOG"
 # Set users, addresses, roles, and privileges
 mysql -e "CREATE ROLE IF NOT EXISTS 'omnipotent';" &>> "$DETAIL_LOG"
+# 192.168.168.0/24 is the local network, and 10.8.0.0/24 is the OpenVPN network
 mysql -e "CREATE USER IF NOT EXISTS 'admin'@'localhost', \
-    'admin'@'192.168.168.0/24', 'admin'@'10.0.0.0/8', \
-    'lhensley'@'localhost','lhensley'@'192.168.168.0/24','lhensley'@'10.0.0.0/8' \
+    'admin'@'192.168.168.0/24', 'admin'@'10.8.0.0/24', \
+    'lhensley'@'localhost','lhensley'@'192.168.168.0/24','lhensley'@'10.8.0.0/24' \
     IDENTIFIED BY \"$INSTALLATION_PWD\";" &>> "$DETAIL_LOG"
 mysql -e "GRANT ALL ON *.* TO 'omnipotent' WITH GRANT OPTION;" &>> "$DETAIL_LOG"
+# 192.168.168.0/24 is the local network, and 10.8.0.0/24 is the OpenVPN network
 mysql -e "GRANT 'omnipotent' TO 'admin'@'localhost','admin'@'192.168.168.0/24', \
-    'admin'@'10.0.0.0/8','lhensley'@'localhost','lhensley'@'192.168.168.0/24', \
-    'lhensley'@'10.0.0.0/8';" &>> "$DETAIL_LOG"
+    'admin'@'10.8.0.0/24','lhensley'@'localhost','lhensley'@'192.168.168.0/24', \
+    'lhensley'@'10.8.0.0/24';" &>> "$DETAIL_LOG"
 mysql -e "FLUSH PRIVILEGES;" &>> "$DETAIL_LOG"
+
+ufw allow from 192.168.168.0/24 to any app 'MySQL' &>> "$DETAIL_LOG" # Local Network IPv4
+ufw allow from 10.8.0.0/24 to any app 'MySQL' &>> "$DETAIL_LOG" # OpenVPN IPv4
+ufw allow from fd00:: to any app 'MySQL' &>> "$DETAIL_LOG" # Local Network IPv6
 
 f_record_to_installation_log "installed mysql"
 
@@ -585,11 +692,6 @@ if [ "$HOSTNAME" == "$DDCLIENT_HOST" ]; then
     f_record_to_installation_log "installed ddclient"
 
     fi
-
-# NOTES:
-# As of 11/14/2026 (and earlier), the ddns service is at namecheap (not dynu)
-# To force an update and give you diagnostic data: 
-#   ddclient -daemon=0 -debug -verbose -noquiet -force
 
 
 #####################################################################################################
@@ -639,12 +741,119 @@ if [ "$HOSTNAME" == "$PLEX_HOST" ]; then
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Installing Plex Media Server." 2>&1 | tee -a "$DETAIL_LOG"
 
-    snap install plexmediaserver &>> "$DETAIL_LOG"
-    ufw allow 'Plex Media Server' &>> "$DETAIL_LOG"
+    # Based on https://support.plex.tv/articles/235974187-enable-repository-updating-for-supported-linux-server-distributions/
+    rm -fv /etc/apt/sources.list.d/plex*
+    apt-get install -y curl gnupg2
+    curl -L https://downloads.plex.tv/plex-keys/PlexSign.v2.key | gpg --yes --dearmor -o \
+        /etc/apt/keyrings/plexmediaserver.v2.gpg
+    echo "deb [signed-by=/etc/apt/keyrings/plexmediaserver.v2.gpg]" \
+        "https://repo.plex.tv/deb/ public main" | sudo tee /etc/apt/sources.list.d/plex.list
+    apt-get install -y plexmediaserver
+
+    ufw allow 'Plex' &>> "$DETAIL_LOG"
 
     f_record_to_installation_log "installed Plex Media Server"
 
     fi
+
+
+#####################################################################################################
+# RESTORING CRONTABS
+#####################################################################################################
+
+echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+    "Restoring crontabs." 2>&1 | tee -a "$DETAIL_LOG"
+
+cp "$LOCAL_LIFEBOAT/backups/crontabs"/* /var/spool/cron/crontabs/ -r &>> "$DETAIL_LOG"
+cp /var/restores/lifeboat/etc/cron* /etc/ -r &>> "$DETAIL_LOG"
+chmod 600 /var/spool/cron/crontabs/* &>> "$DETAIL_LOG"
+chown $ROOT_USER:crontab /var/spool/cron/crontabs/$ROOT_USER &>> "$DETAIL_LOG" 
+chown $ADMIN_USER:crontab /var/spool/cron/crontabs/$ADMIN_USER &>> "$DETAIL_LOG"
+systemctl restart cron &>> "$DETAIL_LOG"
+
+f_record_to_installation_log "restored crontabs"
+
+
+#####################################################################################################
+# RESTORING POSTFIX CONFIGURATION
+#####################################################################################################
+
+echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+    "Restoring Postfix configuration." 2>&1 | tee -a "$DETAIL_LOG"
+
+cp /var/restores/lifeboat/etc/postfix /etc/postfix -r &>> "$DETAIL_LOG"
+cp /var/restores/lifeboat/var/mail/* /var/mail/ -r &>> "$DETAIL_LOG"
+cp /var/restores/lifeboat/etc/aliases* /etc/ -r &>> "$DETAIL_LOG"
+systemctl restart postfix &>> "$DETAIL_LOG"
+
+f_record_to_installation_log "restored Postfix configuration"
+
+
+#####################################################################################################
+# RESTORING WEBMIN CONFIGURATION
+#####################################################################################################
+
+echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+    "Restoring Webmin configuration." 2>&1 | tee -a "$DETAIL_LOG"
+
+cp /var/restores/lifeboat/etc/webmin /etc/webmin -r &>> "$DETAIL_LOG"
+systemctl restart webmin &>> "$DETAIL_LOG"
+
+f_record_to_installation_log "restored Webmin configuration"
+
+
+#####################################################################################################
+# RESTORING APACHE2 CONFIGURATION
+#####################################################################################################
+
+echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+    "Restoring Apache2 configuration." 2>&1 | tee -a "$DETAIL_LOG"
+
+# VERY difficult. Look for php version issues if it won't start.
+# COME BACK TO THIS LATER
+# Is there a utility to bring everything to the correct version of PHP on Ubuntu Server 26 from 8.3 to 8.5?
+# Ubuntu Server 26 uses php 8.5, and 24 used 8.3.
+# Maybe ask about restoring Apache2 configuration from a backup on Ubuntu Server 26 with php 8.5 when the backup was made on Ubuntu Server 24 with php 8.3.
+
+cp /var/restores/lifeboat/var/www /var/ -r &>> "$DETAIL_LOG"
+cp /var/restores/lifeboat/etc/apache2 /etc/ -r &>> "$DETAIL_LOG"
+chown -R www-data:www-data /var/www &>> "$DETAIL_LOG"
+systemctl restart apache2 &>> "$DETAIL_LOG"
+
+f_record_to_installation_log "restored Apache2 configuration"
+
+
+#####################################################################################################
+# RESTORING MySQL CONFIGURATION
+#####################################################################################################
+
+echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+    "Restoring MySQL configuration." 2>&1 | tee -a "$DETAIL_LOG"
+
+cp /var/restores/lifeboat/etc/mysql /etc/mysql -r &>> "$DETAIL_LOG"
+systemctl restart mysql &>> "$DETAIL_LOG"
+
+# Need a more generic name for the backup file.
+mysql < /var/restores/lifeboat/backups/2026-08-14-dsm1.sql &>> "$DETAIL_LOG"
+
+f_record_to_installation_log "restored MySQL configuration"
+
+
+#####################################################################################################
+# RESTORING PLEX CONFIGURATION
+#####################################################################################################
+
+echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+    "Restoring Plex configuration." 2>&1 | tee -a "$DETAIL_LOG"
+
+cp -r "/var/restores/lifeboat/backups/Plex Media Server" \
+    "/var/snap/plexmediaserver/common/Library/Application Support/"
+
+snap restart plexmediaserver &>> "$DETAIL_LOG"
+
+# Still needs to restore the data.
+
+f_record_to_installation_log "restored Plex configuration"
 
 
 #####################################################################################################
@@ -676,6 +885,11 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
 
 echo "" | tee -a "$DETAIL_LOG"
 
+# Remind the user where the lifeboat restore files are located
+echo "Lifeboat restore files are located at $LOCAL_LIFEBOAT." | tee -a "$DETAIL_LOG"
+
+echo "" | tee -a "$DETAIL_LOG"
+
 if [ "$HOSTNAME" == "$APACHE2_HOST" ] ; then
     echo "        apache2:" $(systemctl is-active apache2) 2>&1 | tee -a "$DETAIL_LOG" ; 
     fi
@@ -688,6 +902,7 @@ echo "          mysql:" $(systemctl is-active mysql) 2>&1 | tee -a "$DETAIL_LOG"
 if [ "$HOSTNAME" == "PLEX_HOST" ] ; then
     echo "plexmediaserver:" $(snap services plexmediaserver) 2>&1 | tee -a "$DETAIL_LOG" ; 
     fi
+echo "        openvpn:" $(systemctl is-active openvpn) 2>&1 | tee -a "$DETAIL_LOG"
 echo "        postfix:" $(systemctl is-active postfix) 2>&1 | tee -a "$DETAIL_LOG"
 echo "            ssh:" $(systemctl is-active ssh) 2>&1 | tee -a "$DETAIL_LOG"
 echo "            ufw:" $(systemctl is-active ufw) 2>&1 | tee -a "$DETAIL_LOG"
@@ -712,7 +927,11 @@ f_record_to_installation_log "$0 done"
 	f_debug_variable "script_footer" "${PATHNAME[script_footer]}"
 	source "${PATHNAME[script_footer]}"
 
+# Drop this script from the system
+rm "$0" &>> "$DETAIL_LOG"
+
 exit 0
+
 
 #####################################################################################################
 #####################################################################################################

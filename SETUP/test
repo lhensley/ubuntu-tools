@@ -1,0 +1,144 @@
+#!/bin/bash
+# test
+# Updated 20 Dec 2026
+
+
+#####################################################################################################
+# VARIABLES
+#####################################################################################################
+
+ADMIN_DIR="/home/lhensley"
+ADMIN_HOME_DIR="$ADMIN_DIR"
+INSTALL_LOG="/dev/stdout" # ; INSTALL_LOG="$ADMIN_DIR/installation.log"
+DETAIL_LOG="/dev/stdout" # ; DETAIL_LOG="$ADMIN_DIR/detail.log"
+
+
+# Get rid of old logs.
+rm -f "$DETAIL_LOG" "$INSTALL_LOG"
+# echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+#     "Defining variables." 2>&1 | tee -a "$DETAIL_LOG"
+# EXTREMELY IMPORTANT:
+# Do NOT define the Security Variables on the version in repository! MAJOR security problem
+# Instead, copy this to the server, define 
+
+# Security Variables (See also "Installation Password" in 1Password)
+INSTALLATION_PWD="eaMu2TUiDyizc*b3vbUozb@w"
+
+# true causes script pathname, line number, and date
+# false causes markers to be silenced
+MARKERS=true
+
+my_full_name="Lane Hensley"
+my_email="lane@lanehensley.org"
+DOMAIN_NAME="lanehensley.org"
+ROOT_USER="root"
+ROOT_HOME_DIR="/root"
+SBIN_DIR="/usr/local/sbin"
+SBIN_PARENT="$(dirname $SBIN_DIR)"
+REPO_DIR="/var/local/ubuntu-tools"
+REPO_PARENT="$(dirname $REPO_DIR)"
+
+PRIMARY_HOST="dsm1"
+SECONDARY_HOST="pd1"
+APACHE2_HOST="$PRIMARY_HOST"
+CERTBOT_HOST="$PRIMARY_HOST"
+DDCLIENT_HOST="$PRIMARY_HOST"
+LIFEBOAT_HOST="$PRIMARY_HOST"
+# OPENVPN_HOST="$PRIMARY_HOST"
+OPENVPN_HOST="fake_host_for_testing"
+PHPMYADMIN_HOST="$PRIMARY_HOST"
+PLEX_HOST="$PRIMARY_HOST"
+WIREGUARD_HOST="$PRIMARY_HOST"
+
+LIFEBOAT_MOUNT_POINT=/mnt/4TBA
+LIFEBOAT_DRIVE_UUID=41102e3a-dac6-45b4-9a5b-20816b7530ea
+LOCAL_LIFEBOAT="/var/restores/lifeboat"
+
+PHPMYADMIN_DIR="/usr/share/phpmyadmin"
+
+# Possible values for TIMEZONE: 
+# "America/Honolulu" "America/Anchorage" "America/Los_Angeles" "America/Phoenix" 
+# "America/Denver" "America/Chicago" "America/New_York"
+TIMEZONE="America/Chicago"
+
+
+#####################################################################################################
+# FUNCTIONS
+#####################################################################################################
+
+# echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+#     "Defining functions." 2>&1 | tee -a "$DETAIL_LOG"
+
+function f_dirname () {
+    # returns directory of a full path and/or file
+    # Usage f_dirname "PATH_AND_OR_FILE"
+	# See also f_file_ext, f_file_main, and f_replace_ext
+    dirname "$1"
+    }    
+
+function f_is_file {
+	# Usage: if $(f_is_file "file_or_path_name"); then commands_if_true; else commands_if_false; fi
+	# $1 = "$string_to_check"
+    if [ -f "$1" ]; then echo true; else echo false; fi
+	}
+
+function f_pause () {
+    read -s -n 1 -p "Press any key to continue . . .\n"
+    }
+
+function f_record_to_installation_log () {
+    # records a log entry in $INSTALL_LOG
+    # Usage f_record_to_installation_log $message
+    echo "$(date)   $1" 2>&1 | tee -a "$DETAIL_LOG" &>> $INSTALL_LOG
+    }
+
+function f_test_a () {
+    echo $test_a
+    }
+
+
+#####################################################################################################
+# CHANGING DIRECTORY TO ~
+#####################################################################################################
+
+cd ~/
+
+
+#####################################################################################################
+# CHECK FOR SUDO
+#####################################################################################################
+
+if [[ $EUID -ne 0 ]]; then
+    echo "" 2>&1 | tee -a "$DETAIL_LOG"
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "\e[1;31mUse sudo. $0 must be run as root.\n\033[0m" 2>&1 | tee -a "$DETAIL_LOG"
+    echo "\e[1;31m  *** ABORTED ***\n\033[0m" 2>&1 | tee -a "$DETAIL_LOG"
+    exit 1
+    fi
+
+
+#####################################################################################################
+# MAIN TEST
+#####################################################################################################
+
+test_a="Hello, World!"
+
+echo ""
+echo "From outside the function:"
+echo $test_a
+echo ""
+echo "From inside the function:"
+f_test_a
+echo ""
+
+
+#####################################################################################################
+# END
+#####################################################################################################
+
+exit 0
+
+
+#####################################################################################################
+#####################################################################################################
+
