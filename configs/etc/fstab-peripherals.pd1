@@ -1,7 +1,7 @@
 
 ########################################################################################################
 #
-# pd1
+# dsm1
 #
 ########################################################################################################
 #
@@ -65,6 +65,13 @@ UUID=9a9fc896-a119-478e-a8f1-c6a2c0873218 /mnt/3TBB ext4 nofail 0 0
 # Good condition; reliable; added 2024-08-13
 # MANUAL MOUNT: sudo mkdir -p /mnt/4TBA; sudo mount -U 41102e3a-dac6-45b4-9a5b-20816b7530ea -t ext4 /mnt/4TBA
 UUID=41102e3a-dac6-45b4-9a5b-20816b7530ea /mnt/4TBA ext4 nofail 0 0
+#
+# 4TBB (3.64T)
+# SAMSUNG T9 Portable SSD, 4TB External Solid State Drive
+# Block Size 4096   PARTLABEL Basic data partition
+# Good condition; reliable; added 2026-12-21
+# MANUAL MOUNT: sudo mkdir -p /mnt/4TBB; sudo mount -U c0072746-0577-477b-af0e-5dc44ca7120c -t ext4 /mnt/4TBA
+UUID=c0072746-0577-477b-af0e-5dc44ca7120c /mnt/4TBB ext4 nofail 0 0
 #
 # 5TBC (4.5T)
 # WD My Passport 2627 HDD

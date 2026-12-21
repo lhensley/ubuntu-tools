@@ -1,7 +1,7 @@
 
 ########################################################################################################
 #
-# master
+# dsm1
 #
 ########################################################################################################
 #
@@ -66,6 +66,13 @@ UUID=9a9fc896-a119-478e-a8f1-c6a2c0873218 /mnt/3TBB ext4 nofail 0 0
 # MANUAL MOUNT: sudo mkdir -p /mnt/4TBA; sudo mount -U 41102e3a-dac6-45b4-9a5b-20816b7530ea -t ext4 /mnt/4TBA
 UUID=41102e3a-dac6-45b4-9a5b-20816b7530ea /mnt/4TBA ext4 nofail 0 0
 #
+# 4TBB (3.64T)
+# SAMSUNG T9 Portable SSD, 4TB External Solid State Drive
+# Block Size 4096   PARTLABEL Basic data partition
+# Good condition; reliable; added 2026-12-21
+# MANUAL MOUNT: sudo mkdir -p /mnt/4TBB; sudo mount -U c0072746-0577-477b-af0e-5dc44ca7120c -t ext4 /mnt/4TBA
+UUID=c0072746-0577-477b-af0e-5dc44ca7120c /mnt/4TBB ext4 nofail 0 0
+#
 # 5TBC (4.5T)
 # WD My Passport 2627 HDD
 # Block Size 4096
@@ -129,11 +136,11 @@ UUID=82EC1C14EC1C04D7 /mnt/Silver1TB ntfs nofail 0 0
 #
 # # Silver5TB-A (5TB)
 # MANUAL MOUNT: sudo mkdir -p /mnt/Silver5TB-A; sudo mount -U 0A538B3244DE3676 -t ntfs /mnt/Silver5TB-A
-# # UUID=0A538B3244DE3676 /mnt/Silver5TB-A ntfs nofail 0 0
+UUID=0A538B3244DE3676 /mnt/Silver5TB-A ntfs nofail 0 0
 #
 # # Silver5TB-B (5TB)
 # MANUAL MOUNT: sudo mkdir -p /mnt/Silver5TB-B; sudo mount -U D2929F3D929F254F -t ntfs /mnt/Silver5TB-B
-# # UUID=D2929F3D929F254F /mnt/Silver5TB-B ntfs nofail 0 0
+UUID=D2929F3D929F254F /mnt/Silver5TB-B ntfs nofail 0 0
 #
 #######################################################################################################
 #

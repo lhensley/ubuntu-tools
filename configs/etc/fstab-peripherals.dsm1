@@ -44,7 +44,7 @@
 # Samsung EVO 960 SSD [INTERNAL]
 # Block Size 4096   PARTLABEL [Unknown]  PARTUUID N/A
 # MANUAL MOUNT: sudo mkdir -p /mnt/bob; sudo mount -U d8f30f08-2698-411c-a3ea-32b9748e9ba9 -t ext4 /mnt/bob
-# UUID=d8f30f08-2698-411c-a3ea-32b9748e9ba9 /mnt/bob ext4 nofail 0 0
+UUID=d8f30f08-2698-411c-a3ea-32b9748e9ba9 /mnt/bob ext4 nofail 0 0
 #
 # 2TBA (1.8T)
 # SAMSUNG T7 Portable SSD, 2TB External Solid State Drive
@@ -65,6 +65,13 @@ UUID=9a9fc896-a119-478e-a8f1-c6a2c0873218 /mnt/3TBB ext4 nofail 0 0
 # Good condition; reliable; added 2024-08-13
 # MANUAL MOUNT: sudo mkdir -p /mnt/4TBA; sudo mount -U 41102e3a-dac6-45b4-9a5b-20816b7530ea -t ext4 /mnt/4TBA
 UUID=41102e3a-dac6-45b4-9a5b-20816b7530ea /mnt/4TBA ext4 nofail 0 0
+#
+# 4TBB (3.64T)
+# SAMSUNG T9 Portable SSD, 4TB External Solid State Drive
+# Block Size 4096   PARTLABEL Basic data partition
+# Good condition; reliable; added 2026-12-21
+# MANUAL MOUNT: sudo mkdir -p /mnt/4TBB; sudo mount -U c0072746-0577-477b-af0e-5dc44ca7120c -t ext4 /mnt/4TBA
+UUID=c0072746-0577-477b-af0e-5dc44ca7120c /mnt/4TBB ext4 nofail 0 0
 #
 # 5TBC (4.5T)
 # WD My Passport 2627 HDD
@@ -118,22 +125,22 @@ UUID=cb6806b4-64be-4650-b56b-eda45c07b922 /mnt/20TBA ext4 nofail 0 0
 # Aging but still works just fine
 # Block Size 512    PARTLABEL Black1TB     PARTUUID a9643da6-01
 # MANUAL MOUNT: sudo mkdir -p /mnt/Black1TB; sudo mount -U FA5E0ADF5E0A9513 -t ntfs /mnt/Black1TB
-# UUID=FA5E0ADF5E0A9513 /mnt/Black1TB ntfs nofail 0 0
+UUID=FA5E0ADF5E0A9513 /mnt/Black1TB ntfs nofail 0 0
 #
 # (Silver1TB) (931.48G)
 # WD HDD
 # Aging but still works just fine
 # Block Size 512    PARTLABEL Silver1TB     PARTUUID dea3ca1a-01
 # MANUAL MOUNT: sudo mkdir -p /mnt/Silver1TB; sudo mount -U 82EC1C14EC1C04D7 -t ntfs /mnt/Silver1TB
-# UUID=82EC1C14EC1C04D7 /mnt/Silver1TB ntfs nofail 0 0
+UUID=82EC1C14EC1C04D7 /mnt/Silver1TB ntfs nofail 0 0
 #
 # # Silver5TB-A (5TB)
 # MANUAL MOUNT: sudo mkdir -p /mnt/Silver5TB-A; sudo mount -U 0A538B3244DE3676 -t ntfs /mnt/Silver5TB-A
-# # UUID=0A538B3244DE3676 /mnt/Silver5TB-A ntfs nofail 0 0
+UUID=0A538B3244DE3676 /mnt/Silver5TB-A ntfs nofail 0 0
 #
 # # Silver5TB-B (5TB)
 # MANUAL MOUNT: sudo mkdir -p /mnt/Silver5TB-B; sudo mount -U D2929F3D929F254F -t ntfs /mnt/Silver5TB-B
-# # UUID=D2929F3D929F254F /mnt/Silver5TB-B ntfs nofail 0 0
+UUID=D2929F3D929F254F /mnt/Silver5TB-B ntfs nofail 0 0
 #
 #######################################################################################################
 #
