@@ -749,8 +749,8 @@ if [ "$HOSTNAME" == "$PLEX_HOST" ]; then
     echo "deb [signed-by=/etc/apt/keyrings/plexmediaserver.v2.gpg]" \
         "https://repo.plex.tv/deb/ public main" | tee /etc/apt/sources.list.d/plex.list &>> "$DETAIL_LOG" 
     apt-get install -y plexmediaserver &>> "$DETAIL_LOG"
-    systemctl enable plexmediaserver.service &>> "$DETAIL_LOG"
-    systemctl start plexmediaserver.service &>> "$DETAIL_LOG"
+    # systemctl enable plexmediaserver.service &>> "$DETAIL_LOG"
+    # systemctl start plexmediaserver.service &>> "$DETAIL_LOG"
 
     ufw allow 'Plex' &>> "$DETAIL_LOG"
 
