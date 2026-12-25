@@ -332,7 +332,7 @@ echo '' >> $apps
 echo '[SMB]' >> $apps
 echo 'title="SMB"' >> $apps
 echo 'description="File and print server for Windows, macos, and Linux clients"' >> $apps
-echo 'ports=137,138/udp|139,445/tcp' >> $apps
+echo 'ports=445/tcp' >> $apps # DO NOT open 137-139/tcp. These are NetBIOS ports and are not needed for modern SMB clients.
 echo '' >> $apps
 echo '[SMTP with STARTTLS]' >> $apps
 echo 'title="SMTP with STARTTLS"' >> $apps
@@ -375,6 +375,24 @@ f_record_to_installation_log "installed basic utilities"
 
 
 #####################################################################################################
+# INSTALL SAMBA
+#####################################################################################################
+
+# Reference: https://blog.zulfahmy.net/set-up-a-samba-file-share-on-ubuntu-26-04/
+
+echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+    "Installing Samba." 2>&1 | tee -a "$DETAIL_LOG"
+
+apt-get install -y samba smbclient &>> "$DETAIL_LOG"
+
+ufw allow from 192.168.168.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv4
+ufw allow from 10.8.0.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # OpenVPN IPv4
+ufw allow from fd00:: to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv6
+
+f_record_to_installation_log "installed Samba"
+
+
+#####################################################################################################
 # INSTALL WEBMIN
 #####################################################################################################
 
@@ -384,8 +402,8 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
 # Based on https://webmin.com/download/
 curl -o ./webmin-setup-repo.sh \
      https://raw.githubusercontent.com/webmin/webmin/master/webmin-setup-repo.sh &>> "$DETAIL_LOG"
-sh ./webmin-setup-repo.sh < /usr/bin/yes &>> "$DETAIL_LOG"
-apt-get install --install-recommends webmin usermin &>>"$DETAIL_LOG"
+sh ./webmin-setup-repo.sh -f &>> "$DETAIL_LOG"
+apt-get install --yes --install-recommends webmin usermin &>>"$DETAIL_LOG"
 rm -f ./webmin-setup-repo.sh &>> "$DETAIL_LOG"
 
 ufw allow from 192.168.168.0/24 to any app 'Webmin' &>> "$DETAIL_LOG" # Local Network IPv4
@@ -454,7 +472,7 @@ if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
 
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Executing ./install.sh" 2>&1 | tee -a "$DETAIL_LOG"
-    ./install.sh < /usr/bin/yes &>> "$DETAIL_LOG"
+    ./install.sh -f &>> "$DETAIL_LOG"
 
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "End ./install.sh; continuing installing OpenVPN Access Server." 2>&1 | tee -a "$DETAIL_LOG"
@@ -909,6 +927,7 @@ if [ "$HOSTNAME" == "PLEX_HOST" ] ; then
     fi
 echo "        openvpn:" $(systemctl is-active openvpn) 2>&1 | tee -a "$DETAIL_LOG"
 echo "        postfix:" $(systemctl is-active postfix) 2>&1 | tee -a "$DETAIL_LOG"
+echo "            smb:" $(systemctl is-active smb) 2>&1 | tee -a "$DETAIL_LOG"
 echo "            ssh:" $(systemctl is-active ssh) 2>&1 | tee -a "$DETAIL_LOG"
 echo "            ufw:" $(systemctl is-active ufw) 2>&1 | tee -a "$DETAIL_LOG"
 echo "         webmin:" $(systemctl is-active webmin) 2>&1 | tee -a "$DETAIL_LOG"
