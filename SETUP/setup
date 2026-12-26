@@ -68,6 +68,7 @@
 # netplan
 # networks
 # openvpn
+# wireguard
 # php
 # phpmyadmin
 # profile*
@@ -354,6 +355,11 @@ echo 'title="Webmin"' >> $apps
 echo 'description="System administration tool"' >> $apps
 echo 'ports=10000:10010/tcp' >> $apps
 echo '' >> $apps
+echo '[WireGuard]' >> $apps
+echo 'title="WireGuard"' >> $apps
+echo 'description="Virtual Private Network"' >> $apps
+echo 'ports=51820/udp' >> $apps
+echo '' >> $apps
 
 chown root:root $apps
 chmod 644 $apps
@@ -364,11 +370,11 @@ apt-get --yes install apg at curl debconf-utils fail2ban \
 # apt-get --yes install --only-upgrade ubuntu-pro-client &>> "$DETAIL_LOG"
 # ufw deny 'SSH' &>> "$DETAIL_LOG"
 ufw allow from 192.168.168.0/24 to any app 'SSH' &>> "$DETAIL_LOG" # Local Network IPv4
-ufw allow from 10.8.0.0/24 to any app 'SSH' &>> "$DETAIL_LOG" # OpenVPN IPv4
-ufw allow from fd00:: to any app 'SSH' &>> "$DETAIL_LOG" # Local Network IPv6
+ufw allow from 10.8.0.0/24 to any app 'SSH' &>> "$DETAIL_LOG" # Local VPN IPv4
+# ufw allow from fd00:: to any app 'SSH' &>> "$DETAIL_LOG" # Local Network IPv6
 ufw allow from 192.168.168.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv4
-ufw allow from 10.8.0.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # OpenVPN IPv4
-ufw allow from fd00:: to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv6
+ufw allow from 10.8.0.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # Local VPN IPv4
+# ufw allow from fd00:: to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv6
 ufw --force enable &>> "$DETAIL_LOG" &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "installed basic utilities"
@@ -378,16 +384,20 @@ f_record_to_installation_log "installed basic utilities"
 # INSTALL SAMBA
 #####################################################################################################
 
-# Reference: https://blog.zulfahmy.net/set-up-a-samba-file-share-on-ubuntu-26-04/
+# Reference: https://ubuntu.com/os/docs/latest/how-to/windows-integration/samba/file-server/
 
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Installing Samba." 2>&1 | tee -a "$DETAIL_LOG"
 
 apt-get install -y samba smbclient &>> "$DETAIL_LOG"
 
+groupadd smbgrp &>> "$DETAIL_LOG"
+
+
+
 ufw allow from 192.168.168.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv4
-ufw allow from 10.8.0.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # OpenVPN IPv4
-ufw allow from fd00:: to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv6
+ufw allow from 10.8.0.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # Local VPN IPv4
+# ufw allow from fd00:: to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv6
 
 f_record_to_installation_log "installed Samba"
 
@@ -407,8 +417,8 @@ apt-get install --yes --install-recommends webmin usermin &>>"$DETAIL_LOG"
 rm -f ./webmin-setup-repo.sh &>> "$DETAIL_LOG"
 
 ufw allow from 192.168.168.0/24 to any app 'Webmin' &>> "$DETAIL_LOG" # Local Network IPv4
-ufw allow from 10.8.0.0/24 to any app 'Webmin' &>> "$DETAIL_LOG" # OpenVPN IPv4
-ufw allow from fd00:: to any app 'Webmin' &>> "$DETAIL_LOG" # Local Network IPv6
+ufw allow from 10.8.0.0/24 to any app 'Webmin' &>> "$DETAIL_LOG" # Local VPN IPv4
+# ufw allow from fd00:: to any app 'Webmin' &>> "$DETAIL_LOG" # Local Network IPv6
 
 f_record_to_installation_log "installed webmin"
 
@@ -493,8 +503,19 @@ if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
 
 
 #####################################################################################################
+# INSTALL WIREGUARD VPN
+#####################################################################################################
+
+# NOT YET INSTALLED!
+# Uses 10.90.90.0/24 as the WireGuard network.
+# https://linuxize.com/post/how-to-install-and-configure-wireguard-vpn-on-ubuntu-26-04/
+# https://ubuntu.com/os/docs/latest/how-to/security/vpns/wireguard-vpn/vpn-as-the-default-gateway/
+
+
+#####################################################################################################
 # CREATE MOUNT POINTS FOR EXTERNAL STORAGE
 #####################################################################################################
+
 
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Creating mount points for external storage." 2>&1 | tee -a "$DETAIL_LOG"
@@ -672,21 +693,21 @@ mysql -e "FLUSH PRIVILEGES;"  &>> "$DETAIL_LOG" # Flush the privileges tables
 sed -i 's/127.0.0.1/0.0.0.0/g' /etc/mysql/mysql.conf.d/mysqld.cnf &>> "$DETAIL_LOG"
 # Set users, addresses, roles, and privileges
 mysql -e "CREATE ROLE IF NOT EXISTS 'omnipotent';" &>> "$DETAIL_LOG"
-# 192.168.168.0/24 is the local network, and 10.8.0.0/24 is the OpenVPN network
+# 192.168.168.0/24 is the local network, and 10.8.0.0/24 is the VPN network
 mysql -e "CREATE USER IF NOT EXISTS 'admin'@'localhost', \
     'admin'@'192.168.168.0/24', 'admin'@'10.8.0.0/24', \
     'lhensley'@'localhost','lhensley'@'192.168.168.0/24','lhensley'@'10.8.0.0/24' \
     IDENTIFIED BY \"$INSTALLATION_PWD\";" &>> "$DETAIL_LOG"
 mysql -e "GRANT ALL ON *.* TO 'omnipotent' WITH GRANT OPTION;" &>> "$DETAIL_LOG"
-# 192.168.168.0/24 is the local network, and 10.8.0.0/24 is the OpenVPN network
+# 192.168.168.0/24 is the local network, and 10.8.0.0/24 is the VPN network
 mysql -e "GRANT 'omnipotent' TO 'admin'@'localhost','admin'@'192.168.168.0/24', \
     'admin'@'10.8.0.0/24','lhensley'@'localhost','lhensley'@'192.168.168.0/24', \
     'lhensley'@'10.8.0.0/24';" &>> "$DETAIL_LOG"
 mysql -e "FLUSH PRIVILEGES;" &>> "$DETAIL_LOG"
 
 ufw allow from 192.168.168.0/24 to any app 'MySQL' &>> "$DETAIL_LOG" # Local Network IPv4
-ufw allow from 10.8.0.0/24 to any app 'MySQL' &>> "$DETAIL_LOG" # OpenVPN IPv4
-ufw allow from fd00:: to any app 'MySQL' &>> "$DETAIL_LOG" # Local Network IPv6
+ufw allow from 10.8.0.0/24 to any app 'MySQL' &>> "$DETAIL_LOG" # Local VPN IPv4
+# ufw allow from fd00:: to any app 'MySQL' &>> "$DETAIL_LOG" # Local Network IPv6
 
 f_record_to_installation_log "installed mysql"
 
