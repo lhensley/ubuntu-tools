@@ -511,6 +511,9 @@ if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
 # https://linuxize.com/post/how-to-install-and-configure-wireguard-vpn-on-ubuntu-26-04/
 # https://ubuntu.com/os/docs/latest/how-to/security/vpns/wireguard-vpn/vpn-as-the-default-gateway/
 
+sudo apt update
+
+
 
 #####################################################################################################
 # CREATE MOUNT POINTS FOR EXTERNAL STORAGE
@@ -653,11 +656,9 @@ if [ "$HOSTNAME" == "$CERTBOT_HOST" ]; then
     command -v dnf &>> "$DETAIL_LOG" && dnf --yes remove certbot
     command -v yum &>> "$DETAIL_LOG" && yum --yes remove certbot
 
-    # Install certbot
-    #if ! snap info certbot &>> "$DETAIL_LOG" ; then 
-    snap install --classic certbot &>> "$DETAIL_LOG"
-    ln -s /snap/bin/certbot /usr/bin/certbot &>> "$DETAIL_LOG"
-    #  fi
+    # Install certbot from the repository
+    apt-get install --yes certbot python3-certbot-apache &>> "$DETAIL_LOG
+
     # Create the certificates
     certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
         -d lanehensley.org &>> "$DETAIL_LOG"
@@ -935,23 +936,42 @@ echo "Lifeboat restore files are located at $LOCAL_LIFEBOAT." | tee -a "$DETAIL_
 echo "" | tee -a "$DETAIL_LOG"
 
 if [ "$HOSTNAME" == "$APACHE2_HOST" ] ; then
-    echo "        apache2:" $(systemctl is-active apache2) 2>&1 | tee -a "$DETAIL_LOG" ; 
+    echo "         apache2:" $(systemctl is-active apache2) 2>&1 | tee -a "$DETAIL_LOG" ; 
     fi
-echo "           cron:" $(systemctl is-active cron) 2>&1 | tee -a "$DETAIL_LOG"
+if [ "$HOSTNAME" == "$CERTBOT_HOST" ] ; then
+    echo "        certbot:" $(systemctl is-active certbot) 2>&1 | tee -a "$DETAIL_LOG" ; 
+    fi
+echo "          chrony:" $(systemctl is-active chrony) 2>&1 | tee -a "$DETAIL_LOG"
+echo "            cron:" $(systemctl is-active cron) 2>&1 | tee -a "$DETAIL_LOG"
 if [ "$HOSTNAME" == "$DDCLIENT_HOST" ] ; then
-    echo "       ddclient:" $(systemctl is-active ddclient) 2>&1 | tee -a "$DETAIL_LOG" ; 
+    echo "        ddclient:" $(systemctl is-active ddclient) 2>&1 | tee -a "$DETAIL_LOG" ;
     fi
-echo "       fail2ban:" $(systemctl is-active fail2ban) 2>&1 | tee -a "$DETAIL_LOG"
-echo "          mysql:" $(systemctl is-active mysql) 2>&1 | tee -a "$DETAIL_LOG"
+echo "        fail2ban:" $(systemctl is-active fail2ban) 2>&1 | tee -a "$DETAIL_LOG"
+echo "           fwupd:" $(systemctl is-active fwupd) 2>&1 | tee -a "$DETAIL_LOG"
+echo "           mysql:" $(systemctl is-active mysql) 2>&1 | tee -a "$DETAIL_LOG"
+if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
+    echo "         openvpn:" $(systemctl is-active openvpn) 2>&1 | tee -a "$DETAIL_LOG" ;
+    fi
 if [ "$HOSTNAME" == "PLEX_HOST" ] ; then
-    echo "plexmediaserver:" $(snap services plexmediaserver) 2>&1 | tee -a "$DETAIL_LOG" ; 
+    echo " plexmediaserver:" $(systemctl is-active plexmediaserver) 2>&1 | tee -a "$DETAIL_LOG" ; 
     fi
-echo "        openvpn:" $(systemctl is-active openvpn) 2>&1 | tee -a "$DETAIL_LOG"
-echo "        postfix:" $(systemctl is-active postfix) 2>&1 | tee -a "$DETAIL_LOG"
-echo "            smb:" $(systemctl is-active smb) 2>&1 | tee -a "$DETAIL_LOG"
-echo "            ssh:" $(systemctl is-active ssh) 2>&1 | tee -a "$DETAIL_LOG"
-echo "            ufw:" $(systemctl is-active ufw) 2>&1 | tee -a "$DETAIL_LOG"
-echo "         webmin:" $(systemctl is-active webmin) 2>&1 | tee -a "$DETAIL_LOG"
+echo "         postfix:" $(systemctl is-active postfix) 2>&1 | tee -a "$DETAIL_LOG"
+echo "         rsyslog:" $(systemctl is-active rsyslog) 2>&1 | tee -a "$DETAIL_LOG"
+echo "             smb:" $(systemctl is-active smb) 2>&1 | tee -a "$DETAIL_LOG"
+echo "           snapd:" $(systemctl is-active snapd) 2>&1 | tee -a "$DETAIL_LOG"
+echo "             ssh:" $(systemctl is-active ssh) 2>&1 | tee -a "$DETAIL_LOG"
+echo "systemd-networkd:" $(systemctl is-active systemd-networkd) 2>&1 | tee -a "$DETAIL_LOG"
+echo "systemd-resolved:" $(systemctl is-active systemd-resolved) 2>&1 | tee -a "$DETAIL_LOG"
+echo "        thermald:" $(systemctl is-active thermald) 2>&1 | tee -a "$DETAIL_LOG"
+echo "         udisks2:" $(systemctl is-active udisks2) 2>&1 | tee -a "$DETAIL_LOG"
+echo "             ufw:" $(systemctl is-active ufw) 2>&1 | tee -a "$DETAIL_LOG"
+echo "          upower:" $(systemctl is-active upower) 2>&1 | tee -a "$DETAIL_LOG"
+echo "         usermin:" $(systemctl is-active usermin) 2>&1 | tee -a "$DETAIL_LOG"
+echo "          webmin:" $(systemctl is-active webmin) 2>&1 | tee -a "$DETAIL_LOG"
+
+
+
+
 
 echo "" | tee -a "$DETAIL_LOG"
 
