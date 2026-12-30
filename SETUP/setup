@@ -4,7 +4,6 @@
 # cd ~; echo "Paste the script here, then CTRL-D."; cat > ./setup; sudo chmod 700 ./setup; sudo ./setup
 
 
-
 #####################################################################################################
 # INSTRUCTIONS FOR INSTALLATION OF OS FROM .ISO FILE
 #####################################################################################################
@@ -705,6 +704,8 @@ ufw allow from 192.168.0.0/16 to any app 'MySQL' &>> "$DETAIL_LOG" # RFC1918 Pri
 ufw allow from         fd00:: to any app 'MySQL' &>> "$DETAIL_LOG" # RFC4193 Local ULAs in IPv6
 
 f_record_to_installation_log "installed mysql"
+
+# 2026-12-29 (NOT FOR ALL TIME!): sudo mysql < /var/restores/lifeboat/backups/2026-08-14-dsm1.sql &
 
 
 #####################################################################################################

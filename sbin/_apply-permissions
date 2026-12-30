@@ -391,9 +391,9 @@ if $DEBUG_MODE ; then echo "DEBUG MARKER $0 line ${LINENO}" $(date +"%F %T.%3N %
 			fi
 
 	# Set /usr/local/sbin ownership and permissions for $SBIN_DIR
-	#	echo Updating permissions for $SBIN_DIR
-	#	chown -R $ROOT_USER:$ROOT_USER $SBIN_DIR
-	#	chmod -R $PERMISSIONS_SBIN $SBIN_DIR
+		echo Updating permissions for $SBIN_DIR
+		chown -R $ROOT_USER:$ROOT_USER $SBIN_DIR
+		chmod -R $PERMISSIONS_SBIN $SBIN_DIR
 
 	# Wordpress wp-config.php
 		if $(f_is_file "/var/www/lanehensley.org/wp-config.php"); then
