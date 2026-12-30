@@ -1,6 +1,6 @@
 #!/bin/bash
 # setup
-# Updated 29 Dec 2026
+# Updated 30 Dec 2026
 # cd ~; echo "Paste the script here, then CTRL-D."; cat > ./setup; sudo chmod 700 ./setup; sudo ./setup
 
 
