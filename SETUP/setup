@@ -1,6 +1,8 @@
 #!/bin/bash
 # setup
-# Updated 18 Dec 2026
+# Updated 29 Dec 2026
+# cd ~; echo "Paste the script here, then CTRL-D."; cat > ./setup; sudo chmod 700 ./setup; sudo ./setup
+
 
 
 #####################################################################################################
@@ -49,40 +51,6 @@
 
 
 #####################################################################################################
-# OTHER ETC
-#####################################################################################################
-
-# HandBrake
-# NetworkManager
-# alternatives
-# ca-certificates*
-# cron*
-# dbconfig-common
-# ddclient
-# fail2ban
-# fstab*
-# host*
-# letsencrypt
-# machine-id
-# mailname
-# netplan
-# networks
-# openvpn
-# wireguard
-# php
-# phpmyadmin
-# profile*
-# samba
-# ssh
-# ssl
-# sudo.conf
-# sudoers*
-# timezone
-# ufw
-# vim
-
-
-#####################################################################################################
 # VARIABLES
 #####################################################################################################
 
@@ -121,14 +89,15 @@ REPO_PARENT="$(dirname $REPO_DIR)"
 PRIMARY_HOST="dsm1"
 SECONDARY_HOST="pd1"
 APACHE2_HOST="$PRIMARY_HOST"
-CERTBOT_HOST="$PRIMARY_HOST"
+# CERTBOT_HOST="$PRIMARY_HOST"
+CERTBOT_HOST="NO_HOST"
 DDCLIENT_HOST="$PRIMARY_HOST"
 LIFEBOAT_HOST="$PRIMARY_HOST"
-OPENVPN_HOST="$PRIMARY_HOST"
-# OPENVPN_HOST="fake_host_for_testing"
+# OPENVPN_HOST="$PRIMARY_HOST"
+OPENVPN_HOST="NO_HOST"
 PHPMYADMIN_HOST="$PRIMARY_HOST"
 PLEX_HOST="$PRIMARY_HOST"
-WIREGUARD_HOST="$PRIMARY_HOST"
+WIREGUARD_HOST="NO_HOST"
 
 LIFEBOAT_MOUNT_POINT=/mnt/4TBA
 LIFEBOAT_DRIVE_UUID=41102e3a-dac6-45b4-9a5b-20816b7530ea
@@ -283,7 +252,7 @@ f_record_to_installation_log "turned on non-interactive mode for installing appl
 #####################################################################################################
 
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-    "Installing universe repository and apt packages updated." 2>&1 | tee -a "$DETAIL_LOG"
+    "Installing universe repository and refreshing local package index." 2>&1 | tee -a "$DETAIL_LOG"
 
 add-apt-repository universe --yes &>> "$DETAIL_LOG"
 apt-get --yes clean
@@ -365,19 +334,38 @@ chown root:root $apps
 chmod 644 $apps
 
 apt-get --yes install apg at curl debconf-utils fail2ban \
-    fwupd gpg gzip libssl-dev mailutils moreutils openssl tzdata \
+    fwupd gpg gzip libssl-dev mailutils moreutils nmap openssl tzdata \
     ubuntu-pro-client ufw unzip uuid-runtime &>> "$DETAIL_LOG"
 # apt-get --yes install --only-upgrade ubuntu-pro-client &>> "$DETAIL_LOG"
 # ufw deny 'SSH' &>> "$DETAIL_LOG"
-ufw allow from 192.168.168.0/24 to any app 'SSH' &>> "$DETAIL_LOG" # Local Network IPv4
-ufw allow from 10.8.0.0/24 to any app 'SSH' &>> "$DETAIL_LOG" # Local VPN IPv4
-# ufw allow from fd00:: to any app 'SSH' &>> "$DETAIL_LOG" # Local Network IPv6
-ufw allow from 192.168.168.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv4
-ufw allow from 10.8.0.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # Local VPN IPv4
-# ufw allow from fd00:: to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv6
+ufw allow from     10.0.0.0/8 to any app 'SSH' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class A in IPv4
+ufw allow from  172.16.0.0/12 to any app 'SSH' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class B in IPv4
+ufw allow from 192.168.0.0/16 to any app 'SSH' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class C in IPv4
+ufw allow from         fd00:: to any app 'SSH' &>> "$DETAIL_LOG" # RFC4193 Local ULAs in IPv6
 ufw --force enable &>> "$DETAIL_LOG" &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "installed basic utilities"
+
+
+#####################################################################################################
+# INSTALL ddclient
+#####################################################################################################
+
+if [ "$HOSTNAME" == "$DDCLIENT_HOST" ]; then
+
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "Installing ddclient." 2>&1 | tee -a "$DETAIL_LOG"
+
+    apt-get --yes install ddclient &>> "$DETAIL_LOG"
+
+    # NOTES:
+    # As of 11/14/2026 (and earlier), the ddns service is at namecheap (not dynu)
+    # To force an update and give you diagnostic data: 
+    #   ddclient -daemon=0 -debug -verbose -noquiet -force
+
+    f_record_to_installation_log "installed ddclient"
+
+    fi
 
 
 #####################################################################################################
@@ -393,11 +381,10 @@ apt-get install -y samba smbclient &>> "$DETAIL_LOG"
 
 groupadd smbgrp &>> "$DETAIL_LOG"
 
-
-
-ufw allow from 192.168.168.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv4
-ufw allow from 10.8.0.0/24 to any app 'SMB' &>> "$DETAIL_LOG" # Local VPN IPv4
-# ufw allow from fd00:: to any app 'SMB' &>> "$DETAIL_LOG" # Local Network IPv6
+ufw allow from     10.0.0.0/8 to any app 'SMB' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class A in IPv4
+ufw allow from  172.16.0.0/12 to any app 'SMB' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class B in IPv4
+ufw allow from 192.168.0.0/16 to any app 'SMB' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class C in IPv4
+ufw allow from         fd00:: to any app 'SMB' &>> "$DETAIL_LOG" # RFC4193 Local ULAs in IPv6
 
 f_record_to_installation_log "installed Samba"
 
@@ -416,9 +403,10 @@ sh ./webmin-setup-repo.sh -f &>> "$DETAIL_LOG"
 apt-get install --yes --install-recommends webmin usermin &>>"$DETAIL_LOG"
 rm -f ./webmin-setup-repo.sh &>> "$DETAIL_LOG"
 
-ufw allow from 192.168.168.0/24 to any app 'Webmin' &>> "$DETAIL_LOG" # Local Network IPv4
-ufw allow from 10.8.0.0/24 to any app 'Webmin' &>> "$DETAIL_LOG" # Local VPN IPv4
-# ufw allow from fd00:: to any app 'Webmin' &>> "$DETAIL_LOG" # Local Network IPv6
+ufw allow from     10.0.0.0/8 to any app 'Webmin' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class A in IPv4
+ufw allow from  172.16.0.0/12 to any app 'Webmin' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class B in IPv4
+ufw allow from 192.168.0.0/16 to any app 'Webmin' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class C in IPv4
+ufw allow from         fd00:: to any app 'Webmin' &>> "$DETAIL_LOG" # RFC4193 Local ULAs in IPv6
 
 f_record_to_installation_log "installed webmin"
 
@@ -463,38 +451,22 @@ f_record_to_installation_log "installed webmin"
 #####################################################################################################
 
 if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
+
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Installing OpenVPN Access Server." 2>&1 | tee -a "$DETAIL_LOG"
 
-#   EXPERIMENTAL CODE. This wipes out existing OpenVPN installation.
-        systemctl stop openvpn* &>> "$DETAIL_LOG"
-        systemctl disable openvpn &>> "$DETAIL_LOG"
-        apt-get -y purge openvpn*  &>> "$DETAIL_LOG"
-        apt-get -y autoremove &>> "$DETAIL_LOG"
-        rm -rf /usr/local/openvpn_as &>> "$DETAIL_LOG"
-    INSTALL_DIR="/tmp/.openvpn" &>> "$DETAIL_LOG"
-    rm -rf "$INSTALL_DIR" &>> "$DETAIL_LOG"
-    mkdir -p "$INSTALL_DIR" &>> "$DETAIL_LOG"
-    cd "$INSTALL_DIR" &>> "$DETAIL_LOG"
-    rm -f ./install.sh &>> "$DETAIL_LOG"
-    wget -O ./install.sh https://packages.openvpn.net/as/install.sh &>> "$DETAIL_LOG"
-    chmod 700 ./install.sh &>> "$DETAIL_LOG"
+    # This wipes out existing OpenVPN installation.
+    systemctl stop openvpn* &>> "$DETAIL_LOG"
+    systemctl disable openvpn &>> "$DETAIL_LOG"
+    apt-get -y purge openvpn*  &>> "$DETAIL_LOG"
+    apt-get -y autoremove &>> "$DETAIL_LOG"
+    rm -rf /usr/local/openvpn_as &>> "$DETAIL_LOG"
 
-    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-        "Executing ./install.sh" 2>&1 | tee -a "$DETAIL_LOG"
-    ./install.sh -f &>> "$DETAIL_LOG"
+    # Reference: https://openvpn.net/access-server/, 2026-12-29
+    curl -fsS https://packages.openvpn.net/as/install.sh -o /tmp/as-install.sh &>> "$DETAIL_LOG"
+    bash /tmp/as-install.sh --yes &>> "$DETAIL_LOG"
 
-    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-        "End ./install.sh; continuing installing OpenVPN Access Server." 2>&1 | tee -a "$DETAIL_LOG"
-
-    rm -f ./install.sh &>> "$DETAIL_LOG" &>> "$DETAIL_LOG"
-    systemctl enable openvpnas --no-pager &>> "$DETAIL_LOG"
-    cat /usr/local/openvpn_as/init.log | grep "To login please use" &>> ./password_temp
-    grep -oP 'account with "\K.*?(?=\" password)' ./password_temp \
-        &>> $ADMIN_DIR/.openvpn_as_password &>> "$DETAIL_LOG"
-    rm ./password_temp &>> "$DETAIL_LOG"
-    chmod 600 $ADMIN_DIR/.openvpn_as_password &>> "$DETAIL_LOG"
-    chown $ADMIN_USER:$ADMIN_USER $ADMIN_DIR/.openvpn_as_password &>> "$DETAIL_LOG"
+    # Pick up on #2 at https://openvpn.net/access-server/ to complete manually.
 
     ufw allow 'OpenVPN' &>> "$DETAIL_LOG"
 
@@ -511,8 +483,20 @@ if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
 # https://linuxize.com/post/how-to-install-and-configure-wireguard-vpn-on-ubuntu-26-04/
 # https://ubuntu.com/os/docs/latest/how-to/security/vpns/wireguard-vpn/vpn-as-the-default-gateway/
 
-sudo apt update
+if [ "$HOSTNAME" == "$WIREGUARD_HOST" ]; then
 
+    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
+        "Installing WireGuard VPN." 2>&1 | tee -a "$DETAIL_LOG"
+
+    apt-get --yes install wireguard &>> "$DETAIL_LOG"
+
+    # This is where manual (?) configuration of WireGuard is needed. TBD.
+
+    ufw allow 'WireGuard' &>> "$DETAIL_LOG"
+
+    f_record_to_installation_log "installed WireGuard VPN"
+    
+    fi
 
 
 #####################################################################################################
@@ -612,14 +596,19 @@ if [ "$HOSTNAME" == "$APACHE2_HOST" ]; then
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Installing apache2." 2>&1 | tee -a "$DETAIL_LOG"
 
-    apt-get --yes install apache2-doc apache2-suexec-pristine &>> "$DETAIL_LOG"
+    # Clean up
+    apt-get --yes purge apache2 apache2-suexec-pristine &>> "$DETAIL_LOG" 
+    rm -rf /etc/apache2 &>> "$DETAIL_LOG"
+
+    apt-get --yes install apache2 apache2-suexec-pristine &>> "$DETAIL_LOG"
     a2enmod ssl rewrite &>> "$DETAIL_LOG"
-    ufw allow 'HTTP and HTTPS' &>> "$DETAIL_LOG"
     systemctl restart apache2 &>> "$DETAIL_LOG"
+    ufw allow 'HTTP and HTTPS' &>> "$DETAIL_LOG"
 
     f_record_to_installation_log "installed apache2"
 
     fi
+
 
 #####################################################################################################
 # INSTALL PHP
@@ -657,15 +646,19 @@ if [ "$HOSTNAME" == "$CERTBOT_HOST" ]; then
     command -v yum &>> "$DETAIL_LOG" && yum --yes remove certbot
 
     # Install certbot from the repository
-    apt-get install --yes certbot python3-certbot-apache &>> "$DETAIL_LOG
+    apt-get install --yes certbot python3-certbot-apache &>> "$DETAIL_LOG"
 
     # Create the certificates
+    # CRUCIAL: Let's Encrypt will not issue a certificiate if you are not due for renewal.
+    # CRUCIAL: You can get it anyway with the --force-renewal option, 
+    #   but that will not work if you have already renewed it too many times. BE CAREFUL!
+    #   See https://letsencrypt.org/docs/rate-limits/ for details.
     certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
         -d lanehensley.org &>> "$DETAIL_LOG"
     certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
         -d files.lanehensley.org &>> "$DETAIL_LOG"
     certbot certonly --apache --no-redirect --non-interactive --agree-tos -m $my_email \
-        -d $PRIMARY_HOST.lanehensley.org &>> "$DETAIL_LOG"
+        -d $CERTBOT_HOST.lanehensley.org &>> "$DETAIL_LOG"
 
     f_record_to_installation_log "installed certbot and LetsEncrypt"
 
@@ -681,11 +674,11 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
 
 # Install the package
 export DEBIAN_FRONTEND=noninteractive
-# apt purge --yes mysql-server
+apt-get purge --yes mysql-server &>> "$DETAIL_LOG"
 apt-get install --yes mysql-server &>> "$DETAIL_LOG"
 # Harden the installation
 mysql -e "DELETE FROM mysql.user WHERE User='';" &>> "$DETAIL_LOG" # Delete anonymous users
-mysql -e "DELETE FROM mysql.user WHERE User='root' AND Host NOT IN ('localhost', '127.0.0.1', '::1');" \
+mysql -e "DELETE FROM mysql.user WHERE User='root' AND Host NOT IN \('localhost', '127.0.0.1', '::1'\);" \
     &>> "$DETAIL_LOG" # Ensure the root user can not log in remotely
 mysql -e "DROP DATABASE IF EXISTS test; DELETE FROM mysql.db WHERE Db='test' OR Db='test\_%';" \
     &>> "$DETAIL_LOG" # Remove the test database
@@ -706,32 +699,12 @@ mysql -e "GRANT 'omnipotent' TO 'admin'@'localhost','admin'@'192.168.168.0/24', 
     'lhensley'@'10.8.0.0/24';" &>> "$DETAIL_LOG"
 mysql -e "FLUSH PRIVILEGES;" &>> "$DETAIL_LOG"
 
-ufw allow from 192.168.168.0/24 to any app 'MySQL' &>> "$DETAIL_LOG" # Local Network IPv4
-ufw allow from 10.8.0.0/24 to any app 'MySQL' &>> "$DETAIL_LOG" # Local VPN IPv4
-# ufw allow from fd00:: to any app 'MySQL' &>> "$DETAIL_LOG" # Local Network IPv6
+ufw allow from     10.0.0.0/8 to any app 'MySQL' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class A in IPv4
+ufw allow from  172.16.0.0/12 to any app 'MySQL' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class B in IPv4
+ufw allow from 192.168.0.0/16 to any app 'MySQL' &>> "$DETAIL_LOG" # RFC1918 Private Networks Class C in IPv4
+ufw allow from         fd00:: to any app 'MySQL' &>> "$DETAIL_LOG" # RFC4193 Local ULAs in IPv6
 
 f_record_to_installation_log "installed mysql"
-
-
-#####################################################################################################
-# INSTALL ddclient
-#####################################################################################################
-
-if [ "$HOSTNAME" == "$DDCLIENT_HOST" ]; then
-
-    echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
-        "Installing ddclient." 2>&1 | tee -a "$DETAIL_LOG"
-
-    apt-get --yes install ddclient &>> "$DETAIL_LOG"
-
-    # NOTES:
-    # As of 11/14/2026 (and earlier), the ddns service is at namecheap (not dynu)
-    # To force an update and give you diagnostic data: 
-    #   ddclient -daemon=0 -debug -verbose -noquiet -force
-
-    f_record_to_installation_log "installed ddclient"
-
-    fi
 
 
 #####################################################################################################
@@ -743,10 +716,11 @@ if [ "$HOSTNAME" == "$PHPMYADMIN_HOST" ]; then
     echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
         "Installing phpMyAdmin." 2>&1 | tee -a "$DETAIL_LOG"
 
-    # Based on https://www.digitalocean.com/community/tutorials/how-to-install-and-secure-phpmyadmin-on-ubuntu-20-04
-    # UPDATED TO: https://www.digitalocean.com/community/tutorials/how-to-install-and-secure-phpmyadmin-on-ubuntu-22-04
+    # Based on https://www.digitalocean.com/community/tutorials/how-to-install-and-secure-phpmyadmin-on-ubuntu
+    # To generate a blowfish secret, run: openssl rand -base64 32
+    #    OR better: apg -a 1 -n 1 -m 32 -x 32 -M SNCL -E \'\"\\
+
     export DEBIAN_FRONTEND=noninteractive
-    # apt purge --yes phpmyadmin php-mbstring php-zip php-gd php-json php-curl
     apt-get install --yes phpmyadmin php-mbstring php-zip php-gd php-json php-curl &>> "$DETAIL_LOG"
     phpenmod mbstring &>> "$DETAIL_LOG"
 
@@ -784,13 +758,11 @@ if [ "$HOSTNAME" == "$PLEX_HOST" ]; then
     # Based on https://support.plex.tv/articles/235974187-enable-repository-updating-for-supported-linux-server-distributions/
     rm -fv /etc/apt/sources.list.d/plex* &>> "$DETAIL_LOG" 
     apt-get install -y curl gnupg2 &>> "$DETAIL_LOG" 
-    curl -L https://downloads.plex.tv/plex-keys/PlexSign.v2.key | gpg --yes --dearmor -o \
+    curl -sSOL https://downloads.plex.tv/plex-keys/PlexSign.v2.key | gpg --yes --dearmor -o \
         /etc/apt/keyrings/plexmediaserver.v2.gpg &>> "$DETAIL_LOG" 
     echo "deb [signed-by=/etc/apt/keyrings/plexmediaserver.v2.gpg]" \
         "https://repo.plex.tv/deb/ public main" | tee /etc/apt/sources.list.d/plex.list &>> "$DETAIL_LOG" 
     apt-get install -y plexmediaserver &>> "$DETAIL_LOG"
-    # systemctl enable plexmediaserver.service &>> "$DETAIL_LOG"
-    # systemctl start plexmediaserver.service &>> "$DETAIL_LOG"
 
     ufw allow 'Plex' &>> "$DETAIL_LOG"
 
@@ -857,9 +829,16 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
 # Ubuntu Server 26 uses php 8.5, and 24 used 8.3.
 # Maybe ask about restoring Apache2 configuration from a backup on Ubuntu Server 26 with php 8.5 when the backup was made on Ubuntu Server 24 with php 8.3.
 
+# TWO BIG ISSUES REMAIN (and maybe more)
+#     1. The php8.3 issue. Enter this: sudo rm /etc/apache2/mods-enabled/php8.3*
+#     2. The lack up certbot causing an apache2 crash. Not yet sure what to do about that but wait. 2026-12-29
+
 cp /var/restores/lifeboat/var/www /var/ -r &>> "$DETAIL_LOG"
 cp /var/restores/lifeboat/etc/apache2 /etc/ -r &>> "$DETAIL_LOG"
 chown -R www-data:www-data /var/www &>> "$DETAIL_LOG"
+
+
+
 systemctl restart apache2 &>> "$DETAIL_LOG"
 
 f_record_to_installation_log "restored Apache2 configuration"
@@ -939,7 +918,7 @@ if [ "$HOSTNAME" == "$APACHE2_HOST" ] ; then
     echo "         apache2:" $(systemctl is-active apache2) 2>&1 | tee -a "$DETAIL_LOG" ; 
     fi
 if [ "$HOSTNAME" == "$CERTBOT_HOST" ] ; then
-    echo "        certbot:" $(systemctl is-active certbot) 2>&1 | tee -a "$DETAIL_LOG" ; 
+    echo "         certbot:" $(systemctl is-active certbot) 2>&1 | tee -a "$DETAIL_LOG" ; 
     fi
 echo "          chrony:" $(systemctl is-active chrony) 2>&1 | tee -a "$DETAIL_LOG"
 echo "            cron:" $(systemctl is-active cron) 2>&1 | tee -a "$DETAIL_LOG"
@@ -1000,4 +979,55 @@ exit 0
 
 #####################################################################################################
 #####################################################################################################
+
+
+#####################################################################################################
+# Jersey Wall
+#####################################################################################################
+
+echo "OH NO! Jersey Wall! This is a test to see if the script aborts when it finds this line."
+exit 1
+
+
+#####################################################################################################
+# OTHER ETC
+#####################################################################################################
+
+# HandBrake
+# NetworkManager
+# alternatives
+# ca-certificates*
+# cron*
+# dbconfig-common
+# ddclient
+# fail2ban
+# fstab*
+# host*
+# letsencrypt
+# machine-id
+# mailname
+# netplan
+# networks
+# openvpn
+# wireguard
+# php
+# phpmyadmin
+# profile*
+# samba
+# ssh
+# ssl
+# sudo.conf
+# sudoers*
+# timezone
+# ufw
+# vim
+
+
+#####################################################################################################
+# Jersey Wall
+#####################################################################################################
+
+echo "OH NO! Jersey Wall! This is a test to see if the script aborts when it finds this line."
+exit 1
+
 

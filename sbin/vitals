@@ -1,0 +1,27 @@
+#!/bin/bash
+# vitals
+
+echo "         apache2:" $(systemctl is-active apache2)
+echo "         certbot:" $(systemctl is-active certbot)
+echo "          chrony:" $(systemctl is-active chrony)
+echo "            cron:" $(systemctl is-active cron)
+echo "        ddclient:" $(systemctl is-active ddclient)
+echo "        fail2ban:" $(systemctl is-active fail2ban)
+echo "           fwupd:" $(systemctl is-active fwupd)
+echo "           mysql:" $(systemctl is-active mysql)
+echo "         openvpn:" $(systemctl is-active openvpn)
+echo " plexmediaserver:" $(systemctl is-active plexmediaserver)
+echo "         postfix:" $(systemctl is-active postfix)
+echo "         rsyslog:" $(systemctl is-active rsyslog)
+echo "             smb:" $(systemctl is-active smb)
+echo "           snapd:" $(systemctl is-active snapd)
+echo "             ssh:" $(systemctl is-active ssh)
+echo "systemd-networkd:" $(systemctl is-active systemd-networkd)
+echo "systemd-resolved:" $(systemctl is-active systemd-resolved)
+echo "        thermald:" $(systemctl is-active thermald)
+echo "         udisks2:" $(systemctl is-active udisks2)
+echo "             ufw:" $(systemctl is-active ufw)
+echo "          upower:" $(systemctl is-active upower)
+echo "         usermin:" $(systemctl is-active usermin)
+echo "          webmin:" $(systemctl is-active webmin)
+
