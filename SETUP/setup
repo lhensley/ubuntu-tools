@@ -914,45 +914,7 @@ echo "" | tee -a "$DETAIL_LOG"
 echo "Lifeboat restore files are located at $LOCAL_LIFEBOAT." | tee -a "$DETAIL_LOG"
 
 echo "" | tee -a "$DETAIL_LOG"
-
-if [ "$HOSTNAME" == "$APACHE2_HOST" ] ; then
-    echo "         apache2:" $(systemctl is-active apache2) 2>&1 | tee -a "$DETAIL_LOG" ; 
-    fi
-if [ "$HOSTNAME" == "$CERTBOT_HOST" ] ; then
-    echo "         certbot:" $(systemctl is-active certbot) 2>&1 | tee -a "$DETAIL_LOG" ; 
-    fi
-echo "          chrony:" $(systemctl is-active chrony) 2>&1 | tee -a "$DETAIL_LOG"
-echo "            cron:" $(systemctl is-active cron) 2>&1 | tee -a "$DETAIL_LOG"
-if [ "$HOSTNAME" == "$DDCLIENT_HOST" ] ; then
-    echo "        ddclient:" $(systemctl is-active ddclient) 2>&1 | tee -a "$DETAIL_LOG" ;
-    fi
-echo "        fail2ban:" $(systemctl is-active fail2ban) 2>&1 | tee -a "$DETAIL_LOG"
-echo "           fwupd:" $(systemctl is-active fwupd) 2>&1 | tee -a "$DETAIL_LOG"
-echo "           mysql:" $(systemctl is-active mysql) 2>&1 | tee -a "$DETAIL_LOG"
-if [ "$HOSTNAME" == "$OPENVPN_HOST" ]; then
-    echo "         openvpn:" $(systemctl is-active openvpn) 2>&1 | tee -a "$DETAIL_LOG" ;
-    fi
-if [ "$HOSTNAME" == "PLEX_HOST" ] ; then
-    echo " plexmediaserver:" $(systemctl is-active plexmediaserver) 2>&1 | tee -a "$DETAIL_LOG" ; 
-    fi
-echo "         postfix:" $(systemctl is-active postfix) 2>&1 | tee -a "$DETAIL_LOG"
-echo "         rsyslog:" $(systemctl is-active rsyslog) 2>&1 | tee -a "$DETAIL_LOG"
-echo "             smb:" $(systemctl is-active smb) 2>&1 | tee -a "$DETAIL_LOG"
-echo "           snapd:" $(systemctl is-active snapd) 2>&1 | tee -a "$DETAIL_LOG"
-echo "             ssh:" $(systemctl is-active ssh) 2>&1 | tee -a "$DETAIL_LOG"
-echo "systemd-networkd:" $(systemctl is-active systemd-networkd) 2>&1 | tee -a "$DETAIL_LOG"
-echo "systemd-resolved:" $(systemctl is-active systemd-resolved) 2>&1 | tee -a "$DETAIL_LOG"
-echo "        thermald:" $(systemctl is-active thermald) 2>&1 | tee -a "$DETAIL_LOG"
-echo "         udisks2:" $(systemctl is-active udisks2) 2>&1 | tee -a "$DETAIL_LOG"
-echo "             ufw:" $(systemctl is-active ufw) 2>&1 | tee -a "$DETAIL_LOG"
-echo "          upower:" $(systemctl is-active upower) 2>&1 | tee -a "$DETAIL_LOG"
-echo "         usermin:" $(systemctl is-active usermin) 2>&1 | tee -a "$DETAIL_LOG"
-echo "          webmin:" $(systemctl is-active webmin) 2>&1 | tee -a "$DETAIL_LOG"
-
-
-
-
-
+vitals 2>&1 | tee -a "$DETAIL_LOG"
 echo "" | tee -a "$DETAIL_LOG"
 
 f_record_to_installation_log "checked services"
@@ -986,7 +948,6 @@ exit 0
 # Jersey Wall
 #####################################################################################################
 
-echo "OH NO! Jersey Wall! This is a test to see if the script aborts when it finds this line."
 exit 1
 
 
@@ -1028,7 +989,23 @@ exit 1
 # Jersey Wall
 #####################################################################################################
 
-echo "OH NO! Jersey Wall! This is a test to see if the script aborts when it finds this line."
 exit 1
 
 
+#####################################################################################################
+# STILL TO DO
+#####################################################################################################
+
+TO BE IN NORMAL SERVICE
+    plex
+    apache2
+        certbot
+        mysql
+    phpmyadmin
+        mysql
+    openvpn
+
+TO BACKUP BETTER LIFTBOATS
+    Be more careful about restoring certbot certificates
+    Deal with php updates
+    Review securitiy, especially passwords, blowfish, etc
