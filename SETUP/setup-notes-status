@@ -103,3 +103,10 @@ if [ -d "$LOCAL_LIFEBOAT"/usr/share/phpmyadmin ] ; then
 #   Adjust owners in /var
 #
 
+
+2026-12-31 To Do
+Set up ssh client for dsm1, pd1, Termius, macOS
+  Post to Github, dsm1, pd1, macOS
+Get Samba on pd1
+Get Plex runnging
+

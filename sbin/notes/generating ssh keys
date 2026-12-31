@@ -1,0 +1,10 @@
+
+
+Set up ssh client for dsm1, pd1, Termius, macOS
+  for dsm1 & pd1 (overwrite existing client/private key) NO SUDO!: 
+    rm -f ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub && ssh-keygen -q -t ed25519 -N "" -f ~/.ssh/id_ed25519
+
+Post to Github, dsm1, pd1, macOS
+Save valid PUBLIC/SERVER keys from last 18 months
+Distribute valid keys from Github to dsm1, pd1, Termius, macOS
+
