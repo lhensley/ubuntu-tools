@@ -333,7 +333,8 @@ chown root:root $apps
 chmod 644 $apps
 
 apt-get --yes install apg at curl debconf-utils fail2ban \
-    fwupd gpg gzip libssl-dev mailutils moreutils nmap openssl tzdata \
+    fwupd gnupg2 gpg gzip libssl-dev mailutils moreutils \
+    nmap openssl sshfs tzdata \
     ubuntu-pro-client ufw unzip uuid-runtime &>> "$DETAIL_LOG"
 # apt-get --yes install --only-upgrade ubuntu-pro-client &>> "$DETAIL_LOG"
 # ufw deny 'SSH' &>> "$DETAIL_LOG"
@@ -371,7 +372,9 @@ if [ "$HOSTNAME" == "$DDCLIENT_HOST" ]; then
 # INSTALL SAMBA
 #####################################################################################################
 
-# Reference: https://ubuntu.com/os/docs/latest/how-to/windows-integration/samba/file-server/
+# Overview: https://ubuntu.com/os/docs/latest/how-to/windows-integration/samba/ (NO NETBIOS/nmbd)
+# ALT: https://webmin.com/docs/modules/samba-windows-file-sharing/
+
 
 echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Installing Samba." 2>&1 | tee -a "$DETAIL_LOG"
@@ -507,9 +510,13 @@ echo -e "\n\033[1;34m$0, line ${LINENO}, $(date +"%F %T.%3N %Z")\033[0m:" \
     "Creating mount points for external storage." 2>&1 | tee -a "$DETAIL_LOG"
 
 if [ $HOSTNAME == "$PRIMARY_HOST" ]; then
-    mkdir -p /mnt/2TBA /mnt/3TBB /mnt/4TBA /mnt/5TBC /mnt/5TBD /mnt/5TBE /mnt/12TBA /mnt/12TBB \
-      /mnt/12TBC /mnt/20TBA /mnt/Black1TB /mnt/Silver1TB /mnt/Silver5TB-A /mnt/Silver5TB-B \
-       &>> "$DETAIL_LOG"
+    mkdir -p /mnt/2TBA /mnt/3TBB /mnt/4TBA \
+      /mnt/5TBC /mnt/5TBD /mnt/5TBE \
+      /mnt/12TBA /mnt/12TBB /mnt/12TBC /mnt/20TBA \
+      /mnt/Black1TB /mnt/Silver5TB-B \
+      /mnt/plex_primary_tv_regular /mnt/plex_secondary_tv_regular \
+      /mnt/plex_primary_tv_xmas /mnt/plex_secondary_tv_xmas \ 
+         &>> "$DETAIL_LOG"
     chmod 700 /mnt/* &>> "$DETAIL_LOG"
     fi
 
@@ -757,12 +764,15 @@ if [ "$HOSTNAME" == "$PLEX_HOST" ]; then
         "Installing Plex Media Server." 2>&1 | tee -a "$DETAIL_LOG"
 
     # Based on https://support.plex.tv/articles/235974187-enable-repository-updating-for-supported-linux-server-distributions/
-    rm -fv /etc/apt/sources.list.d/plex* &>> "$DETAIL_LOG" 
-    apt-get install -y curl gnupg2 &>> "$DETAIL_LOG" 
-    curl -sSOL https://downloads.plex.tv/plex-keys/PlexSign.v2.key | gpg --yes --dearmor -o \
+    apt-get purge -y plexmediaserver &>> "$DETAIL_LOG"
+    rm -fv /etc/apt/sources.list.d/plex* /etc/apt/keyrings/plexmediaserver.v2.gpg &>> "$DETAIL_LOG" 
+    curl -sL https://downloads.plex.tv/plex-keys/PlexSign.v2.key | gpg --yes --dearmor -o \
         /etc/apt/keyrings/plexmediaserver.v2.gpg &>> "$DETAIL_LOG" 
+    # curl -sSO https://downloads.plex.tv/plex-keys/PlexSign.v2.key | gpg --yes --dearmor -o \
+    #     /etc/apt/keyrings/plexmediaserver.v2.gpg &>> "$DETAIL_LOG" 
     echo "deb [signed-by=/etc/apt/keyrings/plexmediaserver.v2.gpg]" \
         "https://repo.plex.tv/deb/ public main" | tee /etc/apt/sources.list.d/plex.list &>> "$DETAIL_LOG" 
+    apt-get update &>> "$DETAIL_LOG"
     apt-get install -y plexmediaserver &>> "$DETAIL_LOG"
 
     ufw allow 'Plex' &>> "$DETAIL_LOG"

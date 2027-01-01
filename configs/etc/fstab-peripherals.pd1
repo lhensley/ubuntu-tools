@@ -1,12 +1,12 @@
 
 ########################################################################################################
 #
-# dsm1
+# master
 #
 ########################################################################################################
 #
 # These are the known peripheral (including internal non-root filesystem drives) mounts
-# as of 3/21/2022
+# as of 1/1/2027
 #
 # To show all devices, even unformatted:    
 #   sudo lsblk
@@ -64,14 +64,14 @@ UUID=9a9fc896-a119-478e-a8f1-c6a2c0873218 /mnt/3TBB ext4 nofail 0 0
 # Block Size 4096   PARTLABEL Basic data partition  PARTUUID d70a9fe1-d620-4952-8bdc-6e0f92e24e1d
 # Good condition; reliable; added 2024-08-13
 # MANUAL MOUNT: sudo mkdir -p /mnt/4TBA; sudo mount -U 41102e3a-dac6-45b4-9a5b-20816b7530ea -t ext4 /mnt/4TBA
-UUID=41102e3a-dac6-45b4-9a5b-20816b7530ea /mnt/4TBA ext4 nofail 0 0
+# UUID=41102e3a-dac6-45b4-9a5b-20816b7530ea /mnt/4TBA ext4 nofail 0 0
 #
 # 4TBB (3.64T)
 # SAMSUNG T9 Portable SSD, 4TB External Solid State Drive
 # Block Size 4096   PARTLABEL Basic data partition
 # Good condition; reliable; added 2026-12-21
 # MANUAL MOUNT: sudo mkdir -p /mnt/4TBB; sudo mount -U c0072746-0577-477b-af0e-5dc44ca7120c -t ext4 /mnt/4TBA
-UUID=c0072746-0577-477b-af0e-5dc44ca7120c /mnt/4TBB ext4 nofail 0 0
+# UUID=c0072746-0577-477b-af0e-5dc44ca7120c /mnt/4TBB ext4 nofail 0 0
 #
 # 5TBC (4.5T)
 # WD My Passport 2627 HDD
@@ -134,13 +134,7 @@ UUID=FA5E0ADF5E0A9513 /mnt/Black1TB ntfs nofail 0 0
 # MANUAL MOUNT: sudo mkdir -p /mnt/Silver1TB; sudo mount -U 82EC1C14EC1C04D7 -t ntfs /mnt/Silver1TB
 UUID=82EC1C14EC1C04D7 /mnt/Silver1TB ntfs nofail 0 0
 #
-# # Silver5TB-A (5TB)
-# MANUAL MOUNT: sudo mkdir -p /mnt/Silver5TB-A; sudo mount -U 0A538B3244DE3676 -t ntfs /mnt/Silver5TB-A
-UUID=0A538B3244DE3676 /mnt/Silver5TB-A ntfs nofail 0 0
-#
-# # Silver5TB-B (5TB)
-# MANUAL MOUNT: sudo mkdir -p /mnt/Silver5TB-B; sudo mount -U D2929F3D929F254F -t ntfs /mnt/Silver5TB-B
-UUID=D2929F3D929F254F /mnt/Silver5TB-B ntfs nofail 0 0
+# lhensley@pd1:'/mnt/12TBA/plex/TV Shows/Regular' /mnt/plex_primary_tv_regular sshfs x-systemd.automount,_netdev,IdentityFile=/home/lhensley/.ssh/id_ed25519,allow_other,default_permissions,uid=1000,gid=1000,reconnect,ServerAliveInterval=15,ServerAliveCountMax=3  0  0
 #
 #######################################################################################################
 #
@@ -175,6 +169,14 @@ UUID=D2929F3D929F254F /mnt/Silver5TB-B ntfs nofail 0 0
 # 5TBF (5TB) 
 # WD Easystore
 # DECOMMISSIONED 2024-08 because of major write errors
+#
+# # Silver5TB-A (5TB) (Works, but not in service)
+# MANUAL MOUNT: sudo mkdir -p /mnt/Silver5TB-A; sudo mount -U 0A538B3244DE3676 -t ntfs /mnt/Silver5TB-A
+# UUID=0A538B3244DE3676 /mnt/Silver5TB-A ntfs nofail 0 0
+#
+# # Silver5TB-B (5TB) (attached to the Tablo box)
+# MANUAL MOUNT: sudo mkdir -p /mnt/Silver5TB-B; sudo mount -U D2929F3D929F254F -t ntfs /mnt/Silver5TB-B
+# UUID=D2929F3D929F254F /mnt/Silver5TB-B ntfs nofail 0 0
 #
 ########################################################################################################
 #
